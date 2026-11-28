@@ -233,21 +233,63 @@ class BrowserDependenciesTests(unittest.TestCase):
 
     def test_regional_failover_removes_only_bounded_hosts_and_retains_https(self):
         regional = "http://us-east-2.ec2.archive.ubuntu.com/ubuntu/ priority:1\n"
+        east = "http://us-east-1.ec2.archive.ubuntu.com/ubuntu/ priority:1\n"
+        west = "http://us-west-2.ec2.archive.ubuntu.com/ubuntu/ priority:1\n"
         azure = "http://azure.archive.ubuntu.com/ubuntu/ priority:2\n"
         canonical = "https://archive.ubuntu.com/ubuntu/ priority:3\n"
         self.assertEqual(
-            browser.rewrite_mirror_list(regional + azure + canonical),
-            (canonical, 2),
+            browser.rewrite_mirror_list(regional + east + west + azure + canonical),
+            (canonical, 4),
         )
         with self.assertRaisesRegex(ValueError, "signed archive transport"):
             browser.rewrite_mirror_list(regional)
+        with self.assertRaisesRegex(ValueError, "signed archive transport"):
+            browser.rewrite_mirror_list(west)
+        with self.assertRaisesRegex(ValueError, "signed archive transport"):
+            browser.rewrite_mirror_list(east)
+
+    def test_observed_west_runner_preserves_keys_and_mirror_custody(self):
+        host = "us-west-2.ec2.archive.ubuntu.com"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            apt, source = self.fixture(root)
+            source.write_text(
+                "URIs: mirror+file:/etc/apt/apt-mirrors.txt\n"
+                "Suites: noble noble-security\nSigned-By: /keys/ubuntu.gpg\n"
+            )
+            original = source.read_bytes()
+            mirror = apt / "apt-mirrors.txt"
+            canonical = "https://archive.ubuntu.com/ubuntu/ priority:2\n"
+            mirror.write_text(f"http://{host}/ubuntu/ priority:1\n" + canonical)
+            mirror.chmod(0o644)
+            result = browser.prepare(root)
+            self.assertEqual(result["mirror_URIs_updated"], 1)
+            self.assertEqual(source.read_bytes(), original)
+            self.assertEqual(mirror.read_text(), canonical)
+            self.assertEqual(mirror.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(browser.prepare(root)["mirror_URIs_updated"], 0)
+        direct = f"deb [signed-by=/keys/ubuntu.gpg] http://{host}/ubuntu/ noble main\n"
+        self.assertEqual(
+            browser.rewrite_sources(direct),
+            (direct.replace(f"http://{host}", "https://archive.ubuntu.com"), 1),
+        )
+        for uri in [
+            f"https://{host}.example/ubuntu/",
+            f"https://private-user:private-password@{host}/ubuntu/",
+            f"https://{host}:443/ubuntu/",
+            f"https://{host}/ubuntu/?private-query",
+        ]:
+            with self.subTest(uri=uri), self.assertRaises(ValueError) as failure:
+                browser.rewrite_mirror_list(uri + " priority:1\n" + canonical)
+            for private in ("private-user", "private-password", "private-query"):
+                self.assertNotIn(private, str(failure.exception))
 
     def test_regional_mirror_cannot_expand_host_or_uri_authority(self):
         host = "us-east-2.ec2.archive.ubuntu.com"
         for uri in [
             "https://" + host + ".example/ubuntu/",
             "https://subdomain." + host + "/ubuntu/",
-            "https://us-east-1.ec2.archive.ubuntu.com/ubuntu/",
+            "https://us-west-1.ec2.archive.ubuntu.com/ubuntu/",
             "https://private-user:private-password@" + host + "/ubuntu/",
             "https://" + host + ":80/ubuntu/",
             "https://" + host + ":private-port/ubuntu/",
