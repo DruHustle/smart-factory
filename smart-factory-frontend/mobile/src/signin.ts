@@ -4,6 +4,7 @@ import * as SecureStore from "expo-secure-store";
 import { openAuthSessionAsync } from "expo-web-browser";
 import { nativeRegistrationDestination, PendingOnesaTransactions } from "./callback";
 import { issuer, origin, redirect } from "./config";
+import { identityRequest } from "./identity-http";
 
 const key = "operator.signin.pending";
 const transactions = new PendingOnesaTransactions({
@@ -21,15 +22,18 @@ const random = () =>
 const endpoint = origin + "/api/auth/onesa/native";
 
 export async function start(destination: string | null) {
-  const response = await fetch(endpoint + "/config");
+  const response = await identityRequest<{
+    issuer: unknown; redirect: unknown; audience: unknown; client: unknown;
+  }>(endpoint + "/config");
   if (!response.ok)
     throw Error("Onesa sign-in is unavailable. Try again later.");
-  const config = await response.json();
+  const config = response.payload;
   if (
     config.issuer !== issuer ||
     config.redirect !== redirect ||
     typeof config.audience !== "string" ||
     !/^https:\/\//.test(config.audience) ||
+    typeof config.client !== "string" ||
     !/^[a-zA-Z0-9_-]{16,128}$/.test(config.client)
   )
     throw Error("The identity configuration needs attention.");
@@ -67,7 +71,9 @@ export async function finish(url: string) {
   const result = await transactions.claim(url, origin);
   if (!result) return null;
   const { code, pending } = result;
-  const response = await fetch(endpoint + "/exchange", {
+  const response = await identityRequest<{
+    session: unknown; pending?: unknown; identityRole?: unknown;
+  }>(endpoint + "/exchange", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -82,7 +88,7 @@ export async function finish(url: string) {
         ? "Ask your administrator for access to this workspace."
         : "Sign-in could not be completed. Start again.",
     );
-  const { session, pending:accessPending, identityRole } = await response.json();
+  const { session, pending:accessPending, identityRole } = response.payload;
   if (typeof session !== "string" || !session)
     throw Error("Your sign-in did not return a session.");
   return { session, destination: pending.destination, accessPending:accessPending===true, administrator:identityRole==="admin" };
