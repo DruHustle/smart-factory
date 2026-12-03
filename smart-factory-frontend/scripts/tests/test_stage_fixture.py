@@ -59,7 +59,11 @@ class StageFixtureTests(unittest.TestCase):
         self.assertNotIn("key", "".join(worker["volumes"]))
         proxy = services["stage-proxy"]
         self.assertIn("FACTORY_STAGE_TLS_USER:?", proxy["user"])
+        self.assertRegex(proxy["image"], r"^caddy:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}$")
+        self.assertEqual(proxy["platform"], "linux/arm64")
         self.assertEqual(proxy["cap_drop"], ["ALL"])
+        self.assertNotIn("cap_add", proxy)
+        self.assertEqual(proxy["security_opt"], ["no-new-privileges:true"])
 
     def test_fixture_tls_authenticates_only_the_expected_private_proxy(self):
         with tempfile.TemporaryDirectory() as directory:

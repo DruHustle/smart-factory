@@ -7,6 +7,10 @@ synthetic values. The internal TLS leaf covers `stage-proxy`; the worker receive
 only the public fixture CA. Mail, demo accounts, assistant providers and access
 to factory systems are disabled.
 
+The pinned Caddy image uses a permitted-only file capability so the proxy can
+start with all container capabilities dropped. It listens on unprivileged port
+8443 and runs as the owner of the fixture TLS files.
+
 Run it on an authorized, disposable Linux ARM64 Docker host that has spare
 capacity. Containerd image storage, Docker Compose v2, Python 3, OpenSSL and
 `jq` are needed. The static caps total 2.5 GiB and 1.55 CPUs. Review current
