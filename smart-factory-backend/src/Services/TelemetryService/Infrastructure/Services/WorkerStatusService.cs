@@ -69,7 +69,8 @@ public sealed class WorkerStatusService(IServiceScopeFactory scopes,IHttpClientF
                 using var request=new HttpRequestMessage(HttpMethod.Post,endpoint){Content=JsonContent.Create(report)};
                 request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",token);
                 using var response=await clients.CreateClient("dashboard-ingestion").SendAsync(request,cancellation);
-                if(!response.IsSuccessStatusCode)logger.LogWarning("Worker status receipt was not accepted; status is not current.");
+                if (!response.IsSuccessStatusCode)
+                    logger.LogWarning("Worker status receipt was not accepted. HTTP status {StatusCode}. Status is not current.", (int)response.StatusCode);
             }
             catch(OperationCanceledException)when(cancellation.IsCancellationRequested){break;}
             catch(Exception){logger.LogWarning("Worker status receipt unavailable; no current receipt was asserted.");}
