@@ -21,7 +21,7 @@ test("hosted visitors explore Factory without making a session request", async (
 
   await page.goBack();
   await page.getByRole("link", { name: "Open alerts and incidents" }).click();
-  await expect(page.getByRole("button", { name: "Continue with Onesa" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("returnTo")).toBe("#/alerts");
   await expect(page.getByRole("group", { name: "Demo accounts" })).toHaveCount(0);
   expect(apiRequests.some((url) => url.includes("auth.demoAccounts"))).toBe(false);

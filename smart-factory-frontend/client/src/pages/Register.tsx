@@ -115,11 +115,16 @@ export default function Register() {
       <Card className="relative z-10 w-full max-w-md">
         <CardHeader>
           <h1 className="text-2xl font-bold">Sign up</h1>
-
+          <CardDescription>
+            A Factory administrator approves the role you need before you can access factory records.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Button asChild className="w-full">
             <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
+          </Button>
+          <Button asChild variant="outline" className="w-full">
+            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
           </Button>
           <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
         </CardContent>
@@ -161,7 +166,10 @@ export default function Register() {
                 </Button>
               ))}
             </div>
-            <Button asChild variant="ghost" className="w-full">
+            <Button asChild variant="outline" className="w-full">
+            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
+          </Button>
+          <Button asChild variant="ghost" className="w-full">
               <Link href="/login">Back to login</Link>
             </Button>
           </CardContent>

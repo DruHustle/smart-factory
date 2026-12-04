@@ -198,7 +198,7 @@ export default function Login() {
           {onesaResult && (
             <p role="status">
               {onesaResult === "link"
-                ? "This email already has a Factory account. Enter its email and password below, then link it to your sign-in."
+                ? "This email already has a Factory account. Enter its email and password below, then link it to your shared account."
                 : onesaResult === "mfa"
                   ? "Your Factory administrator role requires a recent second factor. Sign in to continue."
                   : onesaResult === "denied"
@@ -239,7 +239,7 @@ export default function Login() {
                   setOnesaEnabled(null);
                   void onesaAvailable().then(setOnesaEnabled)
                     .catch(() => setOnesaEnabled(false));
-                }}>Retry Sign-in</Button>
+                }}>Retry sign-in</Button>
             </div>
           )}
           {hostedWorkspace && error && <p role="alert">{error}</p>}
@@ -358,6 +358,8 @@ export default function Login() {
               <Link href="/register">Register</Link>
             )}
           </Button>
+
+          {hostedWorkspace && <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>}
 
           {/* Demo Accounts Section */}
           {demoAccountsQuery.isLoading && demoAccounts.length === 0 && (

@@ -208,7 +208,8 @@ export default function App() {
                 onPress={login}
                 disabled={busy}
               />
-              <Button title="Sign up"
+              {(["user","admin"] as const).map(audience=><Button key={audience}
+                title={audience==="admin"?"Request administrator access":"Sign up"}
                 disabled={busy}
                 onPress={async () => {
                   if (submitting.current) return;
@@ -216,7 +217,7 @@ export default function App() {
                   const opening = { returned: false };
                   registrationBrowser.current = opening;
                   try {
-                    const url = await register(destination,"user");
+                    const url = await register(destination,audience);
                     // The second browser flow can start once registration closes.
                     registrationBrowser.current = null;
                     if (url || opening.returned) await receive(registrationReturn);
@@ -226,11 +227,11 @@ export default function App() {
                     submitting.current = false; setBusy(false);
                   }
                 }}
-              />
+              />)}
             </View>
           ) : pendingTier ? (
             <View style={styles.section}>
-              <Text>{pendingTier==="admin"?"Your Onesa administrator account is signed in.":"You’re signed in."}</Text>
+              <Text>{pendingTier==="admin"?"You’re signed in with an administrator account.":"You’re signed in."}</Text>
               <Text>A Factory administrator must approve access to this factory before its records are available.</Text>
               <Button title="Sign out" onPress={logout}/>
             </View>
