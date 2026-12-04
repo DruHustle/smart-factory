@@ -64,7 +64,7 @@ jobs:
             sleep 5
             adb shell pidof eu.onesa.factory
             adb shell uiautomator dump /sdcard/operator-window.xml
-            adb shell cat /sdcard/operator-window.xml | grep -F 'text="Sign in"'
+            adb shell cat /sdcard/operator-window.xml | grep -Ei '(text|content-desc)="Sign in"'
   ios:
     runs-on: macos-26
     timeout-minutes: 75
