@@ -1,9 +1,9 @@
 # Onesa identity contract
 
 Hosted Smart Factory supports the managed Auth0 identity route and a legacy Portal provider route for already-paired environments. For new hosted production integrations, use managed Auth0 as documented below; retain Portal mode only where an existing deployment explicitly requires it for compatibility or a rehearsed rollback.
-**Continue with Onesa** starts authorization for the requested Factory screen.
+**Sign in** starts authorization for the requested Factory screen.
 A Portal link may use `/login?returnTo=` with a URL-encoded Factory hash bookmark.
-**Create an Onesa account** and direct `/register` links open the configured
+**Sign up** and direct `/register` links open the configured
 central registration page. Password and recovery links
 lead to Portal account security. If the issuer is unavailable, keep the
 hosted workspace unavailable for sign-in and restore the Portal connection.

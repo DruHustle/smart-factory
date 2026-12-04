@@ -204,12 +204,12 @@ export default function App() {
                 .
               </Text>
               <Button
-                title="Continue with Onesa"
+                title="Sign in"
                 onPress={login}
                 disabled={busy}
               />
               {(["user","admin"] as const).map(audience=><Button key={audience}
-                title={audience==="admin"?"Request administrator access":"Create an Onesa account"}
+                title={audience==="admin"?"Request administrator access":"Sign up"}
                 disabled={busy}
                 onPress={async () => {
                   if (submitting.current) return;
@@ -231,7 +231,7 @@ export default function App() {
             </View>
           ) : pendingTier ? (
             <View style={styles.section}>
-              <Text>{pendingTier==="admin"?"Your Onesa administrator account is signed in.":"Your Onesa account is signed in."}</Text>
+              <Text>{pendingTier==="admin"?"You’re signed in with an administrator account.":"You’re signed in."}</Text>
               <Text>A Factory administrator must approve access to this factory before its records are available.</Text>
               <Button title="Sign out" onPress={logout}/>
             </View>

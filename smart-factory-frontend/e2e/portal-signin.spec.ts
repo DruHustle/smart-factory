@@ -24,19 +24,19 @@ test("Onesa sign-in carries a protected destination and keeps a useful retry aft
   await page.route("**/api/auth/onesa/start",async route=>{body=route.request().postDataJSON();await route.fulfill({status:503,json:{error:"unavailable"}});});
   await page.setViewportSize({width:320,height:844});
   await page.goto("/#/monitoring?asset=17");
-  const button=page.getByRole("button",{name:"Continue with Onesa",exact:true});await expect(button).toBeVisible();await button.click();
-  await expect(page.getByText("Onesa sign-in could not be completed. Check your details and try again.")).toBeVisible();
+  const button=page.getByRole("button",{name:"Sign in",exact:true});await expect(button).toBeVisible();await button.click();
+  await expect(page.getByText("Sign-in could not be completed. Check your details and try again.")).toBeVisible();
   expect(body.returnTo).toBe("#/monitoring?asset=17");await expect(button).toBeEnabled();
 });
 
 test("a pending Portal account displays approval status, requests no factory records and can sign out",async({page})=>{
   const calls=await fixture(page,true);
   await page.goto("/#/monitoring?asset=17");
-  await expect(page.getByRole("heading",{name:"Your Onesa account is signed in"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"You’re signed in"})).toBeVisible();
   await expect(page.getByText("member@example.test")).toBeVisible();
   expect(calls.filter(name=>!name.startsWith("auth."))).toEqual([]);
   await page.getByRole("button",{name:"Sign out",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Continue with Onesa",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Sign in",exact:true})).toBeVisible();
   expect(calls).toContain("auth.logout");
 });
 
@@ -48,9 +48,9 @@ test("hosted Factory delegates registration and recovery through the configured 
   const hosted = new URL("/#/monitoring", baseURL);
   hosted.hostname = "factory.localhost";
   await page.goto(hosted.href);
-  await expect(page.getByRole("button", { name: "Retry Onesa sign-in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry sign-in" })).toBeVisible();
   await expect(page.getByRole("link", { name: "open your Onesa account" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Create an Onesa account", exact: true }).click();
+  await page.getByRole("link", { name: "Sign up", exact: true }).click();
   await expect(page.getByRole("heading", {name:"Registration route reached"})).toBeVisible();
   await expect(page).toHaveURL(registration);
 });
@@ -68,7 +68,7 @@ test("a Portal link opens the shared sign-in flow and retains the Factory bookma
   await page.route("https://identity.example.test/authorize", route => route.fulfill({contentType: "text/html", body: "<h1>Onesa sign-in</h1>"}));
   await page.goto(entry.href);
   await expect(page.getByLabel("Password", {exact: true})).toHaveCount(0);
-  await page.getByRole("button", {name: "Continue with Onesa", exact: true}).click();
+  await page.getByRole("button", {name: "Sign in", exact: true}).click();
   await expect(page.getByRole("heading", {name: "Onesa sign-in"})).toBeVisible();
 });
 
@@ -80,11 +80,11 @@ test("hosted registration presents both central enrollment tiers without local c
   const admin = "https://account.onesa.eu/register?audience=admin&product=factory&platform=web";
   await page.route("https://account.onesa.eu/register?**", route => route.fulfill({contentType: "text/html", body: "<h1>Onesa Account registration</h1>"}));
   await page.goto(entry.href);
-  await expect(page.getByRole("heading", {name: "Create your Onesa account"})).toBeVisible();
-  await expect(page.getByRole("link", {name: "Register as a user"})).toHaveAttribute("href", user);
+  await expect(page.getByRole("heading", {name: "Sign up"})).toBeVisible();
+  await expect(page.getByRole("link", {name: "Sign up"})).toHaveAttribute("href", user);
   await expect(page.getByRole("link", {name: "Request administrator access"})).toHaveAttribute("href", admin);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await page.getByRole("link", {name: "Register as a user"}).click();
+  await page.getByRole("link", {name: "Sign up"}).click();
   await expect(page).toHaveURL(user);
   await expect(page.getByRole("heading", {name: "Onesa Account registration"})).toBeVisible();
 });
@@ -96,8 +96,8 @@ test("hosted password recovery routes only to Onesa sign-in and never forwards a
   const account = "https://account.onesa.eu/login";
   await page.route(account, route => route.fulfill({contentType:"text/html",body:"<h1>Onesa sign-in</h1>"}));
   await page.goto(hosted.href);
-  await expect(page.getByRole("heading",{name:"Recover your Onesa account"})).toBeVisible();
-  const link = page.getByRole("link",{name:"Open Onesa sign-in"});
+  await expect(page.getByRole("heading",{name:"Reset your password"})).toBeVisible();
+  const link = page.getByRole("link",{name:"Open sign-in"});
   await expect(link).toHaveAttribute("href",account);
   await page.goto(hosted.origin+"/#/reset-password?token=synthetic.private.value");
   await expect(page).toHaveURL(account);
@@ -116,7 +116,7 @@ test("Identity registration returns to Factory before resuming the bookmarked as
   });
   await page.route("https://identity.example.test/authorize",route=>route.fulfill({body:"Onesa sign-in"}));
   await page.goto(hosted.href);
-  await page.getByRole("link",{name:"Create an Onesa account",exact:true}).click();
+  await page.getByRole("link",{name:"Sign up",exact:true}).click();
   await expect(page).toHaveURL(registration);
   await page.getByRole("link",{name:"Back to Factory"}).click();
   await expect(page).toHaveURL("https://identity.example.test/authorize");
