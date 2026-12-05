@@ -16,7 +16,7 @@ concurrency:
 jobs:
   first-boot:
     if: github.repository == 'DruHustle/smart-factory' && github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04-arm
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 25
     env:
       FACTORY_STAGE_BASE: ${{ github.event.pull_request.base.sha }}
@@ -28,7 +28,7 @@ jobs:
       - name: Verify local Docker and fixture tests
         run: |
           set -euo pipefail
-          test "$RUNNER_ENVIRONMENT" = github-hosted
+          [ "$RUNNER_ENVIRONMENT" = self-hosted ] || test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(uname -m)" = aarch64
           test -S /var/run/docker.sock
           python3 -m unittest discover -s smart-factory-frontend/scripts/tests -p test_stage_fixture.py -v

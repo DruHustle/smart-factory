@@ -13,7 +13,7 @@ permissions:
 jobs:
   frontend:
     name: Frontend type, unit and build checks
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 35
     defaults:
       run:
@@ -56,7 +56,7 @@ jobs:
 
   backend:
     name: Backend tests and dependency audit
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
     defaults:
       run:
@@ -88,7 +88,7 @@ jobs:
 
   edge:
     name: Gateway tests and firmware build
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
     defaults:
       run:
