@@ -13,7 +13,7 @@ concurrency:
 jobs:
   journeys:
     name: Feature coverage (${{ matrix.suite }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 25
     defaults:
       run:
