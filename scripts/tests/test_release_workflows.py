@@ -36,6 +36,15 @@ class ReleaseWorkflowTests(unittest.TestCase):
         audit = self.workflow('consolidation-audit.yml')
         self.assertEqual(audit['permissions'], {'contents': 'read'})
         self.assertNotIn('environment', audit['jobs']['source-audit'])
+    def test_audit_and_first_boot_keep_hosted_isolation(self):
+        audit = self.workflow('consolidation-audit.yml')['jobs']['source-audit']
+        self.assertEqual(audit['runs-on'], 'ubuntu-24.04')
+        fixture = self.workflow('factory-first-stage-fixture.yml')['jobs']['first-boot']
+        self.assertEqual(fixture['runs-on'], 'ubuntu-24.04-arm')
+        verify = next(s for s in fixture['steps'] if s.get('name') == 'Verify local Docker and fixture tests')
+        self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', verify['run'])
+        self.assertIn('test "$(uname -m)" = aarch64', verify['run'])
+        self.assertNotIn('self-hosted', verify['run'])
     def test_temporary_writer_removed(self):
         self.assertFalse((ROOT / '.github/workflows/migration-candidate.yml').exists())
 
