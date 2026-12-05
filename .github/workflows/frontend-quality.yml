@@ -18,7 +18,7 @@ jobs:
     name: Build and test core
     env:
       VITEST_MAX_WORKERS: '1'
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
       postgres:
@@ -137,7 +137,7 @@ jobs:
         node scripts/audit-patched-picomatch.mjs
   isolated-browser:
     name: Isolated browser (${{ matrix.suite }})
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       VITEST_MAX_WORKERS: '1'
@@ -204,7 +204,7 @@ jobs:
     needs:
     - build-core
     - isolated-browser
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
     - name: Require all core and isolated browser checks
@@ -222,7 +222,7 @@ jobs:
         shell: bash
   workspace-browser:
     name: Workspace browser journeys (${{ matrix.suite }})
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -273,7 +273,7 @@ jobs:
     needs:
     - workspace-browser
     if: ${{ always() }}
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
     - name: Require every workspace browser group
@@ -290,7 +290,7 @@ jobs:
         shell: bash
   visual-contracts:
     name: CAD, factory contracts and layout navigation
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -350,7 +350,7 @@ jobs:
         if-no-files-found: warn
   visual-overview-reports:
     name: Overview graphics and operational report contents
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -404,7 +404,7 @@ jobs:
     needs:
     - visual-contracts
     - visual-overview-reports
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
     - name: Require every independent visual suite
@@ -422,7 +422,7 @@ jobs:
         shell: bash
   experience-journeys:
     name: Full product experience journeys
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -484,7 +484,7 @@ jobs:
     name: Diagnose failed inventory navigation
     needs: experience-journeys
     if: ${{ always() && needs.experience-journeys.result == 'failure' }}
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -511,7 +511,7 @@ jobs:
         EXPERIENCE_PREVIEW_DIR: ${{ runner.temp }}/hosted-inventory-synthetic-screenshots
   evidence-led-browser:
     name: Evidence-led browser (${{ matrix.suite }})
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -559,7 +559,7 @@ jobs:
         if-no-files-found: warn
   evidence-led-private-infrastructure:
     name: Private infrastructure authorization and registration
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -603,7 +603,7 @@ jobs:
     needs:
     - evidence-led-browser
     - evidence-led-private-infrastructure
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - name: Require every independent evidence-led suite
@@ -621,7 +621,7 @@ jobs:
         shell: bash
   sidebar-navigation:
     name: Sidebar roles and responsive layout
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -661,7 +661,7 @@ jobs:
         if-no-files-found: ignore
   trusted-cross-service:
     name: Broker, evidence and restore contracts
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -712,7 +712,7 @@ jobs:
         shell: bash
   aas-cross-service:
     name: AAS provisioning and command boundaries
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -751,7 +751,7 @@ jobs:
         shell: bash
   openusd-library:
     name: NVIDIA library qualification
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -775,7 +775,7 @@ jobs:
     - name: Prepare signed Ubuntu mirror failover on disposable runner
       run: |
         python3 -m unittest discover -s "$GITHUB_WORKSPACE/scripts/ci" -p test_browser_dependencies.py
-        if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,GITHUB_REPOSITORY python3 "$GITHUB_WORKSPACE/scripts/ci/browser_dependencies.py"; fi
+        sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS,GITHUB_REPOSITORY python3 "$GITHUB_WORKSPACE/scripts/ci/browser_dependencies.py"
     - name: Install three browser engines
       run: pnpm exec playwright install --with-deps chromium firefox webkit
     - name: Verify actual models, mobile layout and safe failures
