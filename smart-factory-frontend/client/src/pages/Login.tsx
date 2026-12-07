@@ -359,7 +359,17 @@ export default function Login() {
             )}
           </Button>
 
-          {hostedWorkspace && <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>}
+          {hostedWorkspace && (
+            <p className="text-center text-sm">
+              <a
+                href={identityRegistration("admin")}
+                onClick={rememberRegistration}
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Request administrator access
+              </a>
+            </p>
+          )}
 
           {/* Demo Accounts Section */}
           {demoAccountsQuery.isLoading && demoAccounts.length === 0 && (
