@@ -31,8 +31,7 @@ jobs:
       API_ORIGIN: ${{ vars.SMART_FACTORY_API_ORIGIN }}
       RELEASE_ORIGIN: ${{ vars.SMART_FACTORY_UI_ORIGIN }}
       VITE_API_URL: /api
-      # Real-user production: no shared demo credentials in the hosted build.
-      VITE_ENABLE_DEMO_ACCOUNTS: "false"
+      VITE_ENABLE_DEMO_ACCOUNTS: "true"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
