@@ -158,22 +158,30 @@ function AppRouter() {
 
   if (user?.access?.provisioningRequired)
     return (
-      <main className="min-h-screen flex items-center justify-center bg-background text-foreground p-6">
+      <main className="min-h-screen flex items-center justify-center bg-background text-foreground p-4 sm:p-6">
         <section
-          className="max-w-md space-y-4"
+          className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm"
           aria-labelledby="factory-access-heading"
         >
           <h1 id="factory-access-heading" className="text-2xl font-semibold">
             You’re signed in
           </h1>
-          <p>
+          <p className="text-muted-foreground">
             A Factory administrator must approve access to this factory before
             its records are available. Share your account email with your
             administrator.
           </p>
-          {user.access.identityRole==="admin" && <p>Your Onesa administrator account is active.</p>}
-          <p>{user.email}</p>
-          <button className="underline" onClick={() => void logout()}>
+          {user.access.identityRole === "admin" && (
+            <p className="text-sm">Your Onesa administrator account is active.</p>
+          )}
+          <p className="rounded-md bg-muted px-3 py-2 font-medium break-all">
+            {user.email}
+          </p>
+          <button
+            type="button"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-input px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => void logout()}
+          >
             Sign out
           </button>
         </section>
