@@ -38,7 +38,7 @@ COPY vendor/onesa-picomatch-redos-4.0.8-onesa.1 ./vendor/onesa-picomatch-redos-4
 COPY scripts/prepare-runtime.mjs ./scripts/
 RUN node scripts/prepare-runtime.mjs && pnpm install --prod --frozen-lockfile
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble AS backend-build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405-noble AS backend-build
 WORKDIR /source
 COPY --from=backend global.json ./
 COPY --from=backend src/ ./src/
@@ -48,7 +48,7 @@ RUN dotnet publish src/Services/IdentityService/IdentityService.csproj -c Releas
 RUN dotnet publish src/Services/AnalyticsService/AnalyticsService.csproj -c Release -o /published/analytics /p:UseAppHost=false
 RUN dotnet publish src/Services/NotificationService/NotificationService.csproj -c Release -o /published/notification /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15-noble AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble AS runtime
 ARG SOURCE_REVISION
 ARG BACKEND_SOURCE_REVISION
 ARG EDGE_SOURCE_REVISION

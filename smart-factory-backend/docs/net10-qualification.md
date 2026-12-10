@@ -32,3 +32,7 @@ MQTT 5 remains the default. A broker that refuses MQTT 5 may use the explicit wo
 ## November security servicing candidate
 
 The 11 November candidate updates the SDK to 10.0.404, ASP.NET runtime images to 10.0.15-noble and compatible Microsoft packages to 10.0.15. The prior ARM64 audit identified CVE-2026-114146, CVE-2026-114147 and CVE-2026-114149 in runtime10.0.14. Historical results above retain their original versions; fresh package audit, tests and exact-image qualification are required for this candidate. See [Microsoft November servicing](https://devblogs.microsoft.com/dotnet/dotnet-and-dotnet-framework-november-2026-servicing-updates/) and [10.0.15 release notes](https://github.com/dotnet/core/blob/main/release-notes/10.0/10.0.15/10.0.15.md).
+
+## December security servicing candidate
+
+The 10 December candidate updates the SDK to 10.0.405, ASP.NET runtime images to 10.0.16-noble and compatible Microsoft packages to 10.0.16 for CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, .NET denial of service). DeviceService pins Microsoft.Bcl.Cryptography 10.0.16 because IdentityModel 8.19.2 otherwise brings 10.0.2. The package audit (`-warnaserror:NU1903`) restores clean and the 359 non-Postgres backend tests pass in the 10.0.405 SDK image. Fresh exact-image qualification is still required for this candidate.
