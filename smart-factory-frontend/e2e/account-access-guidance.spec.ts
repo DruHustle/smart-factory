@@ -15,6 +15,9 @@ async function accessFixture(
     demo?: boolean;
     registrationEnabled?: boolean;
     showDemo?: boolean;
+    onesaWaiting?: boolean;
+    /** Signed-in Onesa account waiting for approval; set approved to end it. */
+    pendingSelf?: { approved: boolean };
   } = {},
 ) {
   const calls: {
@@ -33,6 +36,39 @@ async function accessFixture(
     recoveryDelivery: null,
   };
   let pending = true;
+  let waiting = !!options.onesaWaiting;
+  const technician = {
+    id: 90,
+    openId: "synthetic-onesa-technician",
+    name: "Synthetic Technician",
+    email: "technician@example.test",
+    role: "viewer",
+    disabledAt: null,
+    passwordChangeRequired: false,
+    accessVersion: 1,
+    createdAt: new Date("2026-11-02T08:00:00Z"),
+    lastSignedIn: new Date("2026-11-02T08:00:00Z"),
+  };
+  const pendingAccount = {
+    id: 91,
+    openId: "synthetic-onesa-waiting",
+    name: "Synthetic Waiting",
+    email: "waiting@example.test",
+    role: "viewer",
+    disabledAt: null,
+    passwordChangeRequired: false,
+    accessVersion: 1,
+    access: {
+      demoOnly: false,
+      canSwitchData: false,
+      workspaceView: "live",
+      canOperate: false,
+      canEngineer: false,
+      canAdminister: false,
+      provisioningRequired: true,
+      identityRole: "user",
+    },
+  };
   const account = {
     id: 88,
     openId: options.demo ? "demo-admin" : "synthetic-personal-admin",
@@ -75,8 +111,16 @@ async function accessFixture(
       const input = (batch ? inputs[String(index)]?.json : inputs.json) ?? {};
       calls.push({ procedure, input, mutation: request.method() === "POST" });
       if (procedure === "users.approveRegistration") pending = false;
+      if (procedure === "users.setRole" && input.id === technician.id)
+        waiting = false;
       const data: Record<string, unknown> = {
-        "auth.me": options.admin ? account : null,
+        "auth.me": options.pendingSelf
+          ? options.pendingSelf.approved
+            ? null
+            : pendingAccount
+          : options.admin
+            ? account
+            : null,
         "auth.demoAccounts": options.showDemo
           ? ["Admin", "Engineer", "Operator", "Viewer"].map((role) => ({
               label: `Demo ${role}`,
@@ -91,7 +135,18 @@ async function accessFixture(
           requiresApproval: true,
         },
         "auth.requestRegistration": { submitted: true },
-        "users.list": [account],
+        "users.list": options.onesaWaiting
+          ? [
+              account,
+              { ...technician, onesaAccessPending: waiting },
+            ]
+          : [account],
+        "users.setRole": {
+          ...technician,
+          role: input.role,
+          accessVersion: 2,
+          onesaAccessPending: false,
+        },
         "users.pendingRequests": pending ? [applicant] : [],
         "users.approveRegistration": {
           id: 89,
@@ -340,6 +395,83 @@ test("administrator reviews the role implication without collecting the applican
       input: { id: "00000000-0000-4000-8000-000000000071", role: "admin" },
     },
   ]);
+});
+
+function hostedUrl(path: string, baseURL: string | undefined) {
+  const url = new URL(path, baseURL);
+  url.hostname = "factory.localhost";
+  return url.href;
+}
+
+test("hosted administrator sees an Onesa sign-up waiting and approves only the chosen role", async ({
+  page,
+  baseURL,
+}) => {
+  const calls = await accessFixture(page, { admin: true, onesaWaiting: true });
+  await page.goto(hostedUrl("/#/administration/users", baseURL));
+  const admin = page.getByRole("link", {
+    name: "Administration 1 waiting for access",
+  });
+  await expect(admin).toHaveAttribute("href", "#/administration/users");
+  const waiting = page.getByRole("region", { name: /Waiting for access/ });
+  await expect(waiting).toContainText("Synthetic Technician");
+  await expect(waiting).toContainText("technician@example.test");
+  await page.getByText("How account approval works", { exact: true }).click();
+  await expect(
+    page.getByText(/sign up with their Onesa account, then sign in once/),
+  ).toBeVisible();
+  await expect(page.getByText(/original requested password/)).toHaveCount(0);
+  await waiting
+    .getByLabel("Approval role for Synthetic Technician")
+    .click();
+  await page.getByRole("option", { name: "Operator", exact: true }).click();
+  await waiting
+    .getByRole("button", { name: "Approve operator access" })
+    .click();
+  await expect(
+    page.getByText(
+      "Synthetic Technician can now use Smart Factory as Operator. They sign in again to open the factory.",
+    ),
+  ).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+  await expect(admin).toHaveCount(0);
+  expect(calls.filter((call) => call.mutation)).toEqual([
+    {
+      procedure: "users.setRole",
+      mutation: true,
+      input: { id: 90, role: "operator", expectedVersion: 1 },
+    },
+  ]);
+});
+
+test("a hosted sign-up waiting for approval can check again and is sent back to sign in", async ({
+  page,
+  baseURL,
+}) => {
+  const pendingSelf = { approved: false };
+  await accessFixture(page, { pendingSelf });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(hostedUrl("/#/", baseURL));
+  await expect(
+    page.getByRole("heading", { name: "Your access is waiting for approval" }),
+  ).toBeVisible();
+  await expect(page.getByText("waiting@example.test")).toBeVisible();
+  await expect(
+    page.getByText(/Send this email address to your Factory administrator/),
+  ).toBeVisible();
+  // An administrator approves: the account version changes and the session ends.
+  pendingSelf.approved = true;
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(
+    page.getByText(
+      "Your access may have been approved. Sign in again to open the factory.",
+    ),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });
 
 test("a shared demo administrator does not receive the personal approval workflow", async ({

@@ -71,7 +71,7 @@ export function SectionNav({
         >
           {sections.map((s) => (
             <TabsTrigger
-              className="min-h-10 rounded-none border-b-2 border-transparent px-1 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className="min-h-10 rounded-none border-0 border-b-2 border-transparent px-1 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
               key={s.id}
               value={s.id}
               onPointerEnter={() => onIntent?.(s.id)}
@@ -162,6 +162,22 @@ export function SampleTime({
       {historical ? "Historical · " : ""}
       {relative}
     </time>
+  );
+}
+/** "Sample reported 2 min ago", or a plain empty state before any reading. */
+export function SampleReported({
+  value,
+  historical = false,
+}: {
+  value?: string | number | null;
+  historical?: boolean;
+}) {
+  if (value == null)
+    return <span className="text-muted-foreground">No readings yet</span>;
+  return (
+    <>
+      Sample reported <SampleTime value={value} historical={historical} />
+    </>
   );
 }
 export function FilterToolbar({ children }: { children: ReactNode }) {

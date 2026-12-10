@@ -62,7 +62,7 @@ export default function Home() {
         <Button
           variant="outline"
           className="min-h-11 max-w-64"
-          aria-label={`Change factory timezone, current ${operations.data.configuration.timeZone}`}
+          aria-label={`Timezone: ${operations.data.configuration.timeZone}, change factory timezone`}
           onClick={() => setTimezoneOpen(true)}
         >
           <Clock3 className="mr-1 size-4 shrink-0" />
@@ -277,7 +277,6 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
               key={kpi.title}
               href={kpi.href}
               title={kpi.description}
-              aria-label={`${kpi.title} ${kpi.value}`}
               className="overview-kpi transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
             >
               <kpi.icon
@@ -288,7 +287,18 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
               <span className="min-w-0">
                 <span className="overview-kpi-label block text-xs text-muted-foreground">
                   <span className="hidden sm:inline">{kpi.title}</span>
-                  <span className="sm:hidden">{kpi.shortTitle}</span>
+                  <span className="sm:hidden">
+                    {kpi.shortTitle === kpi.title ? (
+                      kpi.title
+                    ) : (
+                      <>
+                        <span className="sr-only">
+                          {kpi.title.slice(0, -kpi.shortTitle.length)}
+                        </span>
+                        {kpi.shortTitle}
+                      </>
+                    )}
+                  </span>{" "}
                 </span>
                 <strong
                   className={`overview-kpi-value block font-semibold tabular-nums ${String(kpi.value).length > 8 ? "overview-kpi-text" : ""}`}

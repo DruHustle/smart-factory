@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Router } from "wouter";
+import { PendingAccess } from "@/components/PendingAccess";
+import FactoryWelcome from "@/pages/FactoryWelcome";
+import NotFound, { AccessRequired } from "@/pages/NotFound";
+import { SampleReported } from "@/components/workspace/Primitives";
+import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
+import { passportErrorMessage } from "@/lib/passport-errors";
+
+const text = (markup: string) =>
+  markup
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+const inRouter = (element: ReturnType<typeof createElement>) =>
+  renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, element));
+
+describe("pending Factory access", () => {
+  const render = (identityRole?: "user" | "admin") =>
+    renderToStaticMarkup(
+      createElement(PendingAccess, {
+        email: "new.member@example.test",
+        identityRole,
+        onCheck: vi.fn(async () => true),
+        onSignOut: vi.fn(async () => undefined),
+      }),
+    );
+
+  it("explains the wait, the next steps and offers a way forward", () => {
+    const page = text(render());
+    expect(page).toContain("Your access is waiting for approval");
+    expect(page).toContain("new.member@example.test");
+    expect(page).toContain(
+      "Send this email address to your Factory administrator.",
+    );
+    expect(page).toContain(
+      "They approve you in Administration, under Users & access.",
+    );
+    expect(page).toContain("If you’re approved, you sign in once more");
+    expect(page).toMatch(/Check again.*Sign out/);
+    expect(page).not.toContain("administrator rights");
+  });
+
+  it("tells an Onesa administrator that this factory still needs to approve them", () => {
+    expect(text(render("admin"))).toContain(
+      "Your Onesa account has administrator rights. This factory still needs an existing Factory administrator to approve you.",
+    );
+  });
+});
+
+describe("people waiting for approval", () => {
+  const accounts = [
+    { id: 1, onesaAccessPending: true, disabledAt: null },
+    { id: 2, onesaAccessPending: false, disabledAt: null },
+    { id: 3, onesaAccessPending: true, disabledAt: new Date() },
+    { id: 4, onesaAccessPending: null, disabledAt: null },
+    { id: 5, onesaAccessPending: true },
+  ];
+
+  it("lists only enabled Onesa accounts that still wait", () => {
+    expect(waitingForAccess(accounts).map((a) => a.id)).toEqual([1, 5]);
+    expect(waitingForAccess(undefined)).toEqual([]);
+  });
+
+  it("keeps the navigation badge short and hides it when nobody waits", () => {
+    expect(waitingBadge(0)).toBeNull();
+    expect(waitingBadge(3)).toBe("3");
+    expect(waitingBadge(12)).toBe("9+");
+  });
+});
+
+describe("welcome page", () => {
+  const page = renderToStaticMarkup(createElement(FactoryWelcome));
+
+  it("never labels a sign-in step as opening sample data", () => {
+    expect(text(page)).not.toMatch(
+      /\bOpen (assets|telemetry|alerts|maintenance)/,
+    );
+    for (const area of [
+      "assets and devices",
+      "telemetry and layouts",
+      "alerts and incidents",
+      "maintenance history",
+    ])
+      expect(text(page)).toContain(`Sign in to open ${area}`);
+    expect(page).toContain(
+      `href="#/login?returnTo=${encodeURIComponent("#/alerts")}"`,
+    );
+  });
+
+  it("sets expectations for approval and links the company's legal pages", () => {
+    expect(text(page)).toContain("How access works");
+    expect(text(page)).toContain("Get approved");
+    for (const href of [
+      "https://onesa.eu/en/impressum",
+      "https://onesa.eu/en/privacy",
+      "https://onesa.eu/en/accessibility",
+      "https://onesa.eu/en/contact",
+    ])
+      expect(page).toContain(`href="${href}"`);
+  });
+});
+
+describe("error and access states", () => {
+  it("presents a missing page calmly with useful destinations", () => {
+    const page = text(inRouter(createElement(NotFound)));
+    expect(page).toContain("We can’t find that page");
+    expect(page).toMatch(/Go to Overview.*Assets & devices.*Alerts/);
+    expect(page).not.toContain("Sorry");
+  });
+
+  it("tells a signed-in person which role a page needs instead of a 404", () => {
+    const page = text(
+      inRouter(
+        createElement(AccessRequired, {
+          area: "Firmware & updates",
+          requiredRole: "engineer",
+          currentRole: "viewer",
+        }),
+      ),
+    );
+    expect(page).toContain("You can’t open Firmware & updates");
+    expect(page).toContain(
+      "Firmware & updates needs the Engineer role or higher. Your role is Viewer.",
+    );
+    expect(page).not.toContain("404");
+  });
+
+  it("explains a wrong or revoked passport link instead of blaming the connection", () => {
+    const missing =
+      "This passport link is wrong, unpublished or revoked. Ask whoever shared it for a current link.";
+    expect(
+      passportErrorMessage({ message: "x", data: { code: "BAD_REQUEST" } }),
+    ).toBe(missing);
+    expect(
+      passportErrorMessage({ message: "x", data: { code: "NOT_FOUND" } }),
+    ).toBe(missing);
+    expect(passportErrorMessage(null)).toBe(missing);
+    expect(
+      passportErrorMessage({
+        message: "The application service is temporarily unavailable.",
+        data: { code: "INTERNAL_SERVER_ERROR" },
+      }),
+    ).toBe("The application service is temporarily unavailable.");
+  });
+
+  it("shows a plain empty state before a source reports its first reading", () => {
+    expect(
+      text(
+        renderToStaticMarkup(createElement(SampleReported, { value: null })),
+      ),
+    ).toBe("No readings yet");
+  });
+});

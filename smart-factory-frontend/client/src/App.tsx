@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
+import NotFound, { AccessRequired } from "@/pages/NotFound";
 import {
   useParams,
   Redirect,
@@ -19,6 +19,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { RuntimeBoundary } from "./components/RuntimeBoundary";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import DashboardLayout from "./components/DashboardLayout";
+import { PendingAccess } from "./components/PendingAccess";
 import { canAdministerUsers, canViewEngineering } from "@/lib/access";
 import { filterPasswordRecoveryAnalytics } from "@/lib/password-recovery-link";
 import { safeReturnPath } from "@shared/onesa-return-path";
@@ -106,7 +107,7 @@ function ManagedRecoveryRedirect() {
 }
 
 function AppRouter() {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, logout, refreshUser } = useAuth();
   const [location] = useHashLocation();
   const path = location.split("?")[0];
   // Hosted registration must render both user and administrator choices.
@@ -158,34 +159,14 @@ function AppRouter() {
 
   if (user?.access?.provisioningRequired)
     return (
-      <main className="min-h-screen flex items-center justify-center bg-background text-foreground p-4 sm:p-6">
-        <section
-          className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm"
-          aria-labelledby="factory-access-heading"
-        >
-          <h1 id="factory-access-heading" className="text-2xl font-semibold">
-            You’re signed in
-          </h1>
-          <p className="text-muted-foreground">
-            A Factory administrator must approve access to this factory before
-            its records are available. Share your account email with your
-            administrator.
-          </p>
-          {user.access.identityRole === "admin" && (
-            <p className="text-sm">Your Onesa administrator account is active.</p>
-          )}
-          <p className="rounded-md bg-muted px-3 py-2 font-medium break-all">
-            {user.email}
-          </p>
-          <button
-            type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-input px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => void logout()}
-          >
-            Sign out
-          </button>
-        </section>
-      </main>
+      <PendingAccess
+        email={user.email}
+        identityRole={user.access.identityRole}
+        onCheck={async () =>
+          !!(await refreshUser())?.access?.provisioningRequired
+        }
+        onSignOut={logout}
+      />
     );
 
   // Show login page for unauthenticated users
@@ -306,7 +287,11 @@ function AppRouter() {
                     {user.access?.demoOnly || canViewEngineering(user.role) ? (
                       <OTAUpdates />
                     ) : (
-                      <NotFound />
+                      <AccessRequired
+                        area="Firmware & updates"
+                        requiredRole="engineer"
+                        currentRole={user.role}
+                      />
                     )}
                   </Route>
                   <Route path="/404" component={NotFound} />

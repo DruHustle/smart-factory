@@ -13,14 +13,14 @@ test("hosted visitors explore Factory without making a session request", async (
   });
 
   await page.goto(hosted.href);
-  await expect(page.getByRole("heading", { name: "Explore with sample data" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How access works" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
   await page.getByRole("link", { name: "View a sample product passport" }).click();
   await expect(page.getByText("Demo product passport · simulated information")).toBeVisible();
   expect(apiRequests).toEqual([]);
 
   await page.goBack();
-  await page.getByRole("link", { name: "Open alerts and incidents" }).click();
+  await page.getByRole("link", { name: "Sign in to open alerts and incidents" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("returnTo")).toBe("#/alerts");
   await expect(page.getByRole("group", { name: "Demo accounts" })).toHaveCount(0);

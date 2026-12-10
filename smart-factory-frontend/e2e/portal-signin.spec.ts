@@ -80,7 +80,7 @@ test("hosted registration presents both central enrollment tiers without local c
   const admin = "https://account.onesa.eu/register?audience=admin&product=factory&platform=web";
   await page.route("https://account.onesa.eu/register?**", route => route.fulfill({contentType: "text/html", body: "<h1>Onesa Account registration</h1>"}));
   await page.goto(entry.href);
-  await expect(page.getByRole("heading", {name: "Sign up"})).toBeVisible();
+  await expect(page.getByRole("heading", {name: "Create your account"})).toBeVisible();
   await expect(page.getByRole("link", {name: "Sign up"})).toHaveAttribute("href", user);
   await expect(page.getByRole("link", {name: "Request administrator access"})).toHaveAttribute("href", admin);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);

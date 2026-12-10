@@ -19,7 +19,8 @@ interface AuthContextType {
     password: string,
   ) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  /** Re-reads the session; resolves to the current account or null. */
+  refreshUser: () => Promise<PublicUser | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -111,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearAssistantSession();
     queryClient.clear();
     setUser(result.user ?? null);
+    return result.user ?? null;
   };
 
   return (

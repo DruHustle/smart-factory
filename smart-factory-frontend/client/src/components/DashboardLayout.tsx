@@ -41,7 +41,8 @@ import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import { safeLocalStorage } from "@/lib/storage";
 import { hasMinimumRole } from "@/lib/access";
-import { hostedWorkspace } from "@/lib/portal-account";
+import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
+import { hostedWorkspace, portalSecurity } from "@/lib/portal-account";
 
 const menuItems = primaryDestinations;
 const groups = navigationGroups;
@@ -140,6 +141,21 @@ function DashboardLayoutContent({
     refetchInterval: documentActive ? 30000 : false,
     refetchIntervalInBackground: false,
   });
+  // Administrators see when someone who signed up with Onesa is waiting for
+  // approval. Onesa sign-up only exists on hosted workspaces.
+  const canApprove =
+    hostedWorkspace &&
+    !!user?.access?.canAdminister &&
+    !user?.access?.demoOnly;
+  const accounts = trpc.users.list.useQuery(undefined, {
+    enabled: canApprove,
+    staleTime: 30000,
+    refetchInterval: canApprove && documentActive ? 60000 : false,
+    refetchIntervalInBackground: false,
+  });
+  const waitingCount = canApprove
+    ? waitingForAccess(accounts.data).length
+    : 0;
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const isMobile = useIsMobile();
@@ -312,31 +328,53 @@ function DashboardLayoutContent({
           </h2>
           <CollapsibleContent asChild>
             <ul className="space-y-1 pl-3 group-data-[collapsible=icon]:pl-0">
-              {items.map((item) => (
-                <SidebarMenuItem key={item.path}>
-                  <SidebarMenuButton
-                    asChild
-                    tooltip={item.label}
-                    className="h-10"
-                    isActive={isMenuItemActive(item.path)}
-                  >
-                    <Link
-                      href={item.path}
-                      aria-label={item.label}
-                      aria-current={
-                        isMenuItemActive(item.path) ? "page" : undefined
+              {items.map((item) => {
+                const badge =
+                  item.path === "/administration"
+                    ? waitingBadge(waitingCount)
+                    : null;
+                return (
+                  <SidebarMenuItem key={item.path}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={
+                        badge
+                          ? `${item.label}: ${waitingCount} waiting for access`
+                          : item.label
                       }
-                      onClick={selectDestination}
+                      className="h-10"
+                      isActive={isMenuItemActive(item.path)}
                     >
-                      <NavigationLabel
-                        icon={item.icon}
-                        label={item.label}
-                        collapsed={isCollapsed}
-                      />
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+                      <Link
+                        href={
+                          badge ? "/administration/users" : item.path
+                        }
+                        aria-label={
+                          badge
+                            ? `${item.label} ${badge} waiting for access`
+                            : item.label
+                        }
+                        aria-current={
+                          isMenuItemActive(item.path) ? "page" : undefined
+                        }
+                        onClick={selectDestination}
+                      >
+                        <NavigationLabel
+                          icon={item.icon}
+                          label={item.label}
+                          collapsed={isCollapsed}
+                        />
+                        {badge && " "}
+                        {badge && (
+                          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:top-0.5">
+                            {badge}
+                          </span>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </ul>
           </CollapsibleContent>
         </Collapsible>
@@ -428,7 +466,7 @@ function DashboardLayoutContent({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  aria-label="Open account menu"
+                  data-account-menu=""
                   className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-sidebar-accent transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Avatar className="h-9 w-9 border border-sidebar-border shrink-0">
@@ -436,6 +474,7 @@ function DashboardLayoutContent({
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
+                  <span className="sr-only">Open account menu: </span>
                   <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
                     <p className="text-sm font-medium truncate leading-none text-sidebar-foreground">
                       {user?.name || "-"}
@@ -447,11 +486,17 @@ function DashboardLayoutContent({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="dark w-48" data-theme-scope="fixed-dark">
-                {!user?.access?.demoOnly && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/account/password">Change password</Link>
-                  </DropdownMenuItem>
-                )}
+                {!user?.access?.demoOnly &&
+                  (hostedWorkspace ? (
+                    // Hosted passwords and security live in the Onesa account.
+                    <DropdownMenuItem asChild>
+                      <a href={portalSecurity}>Manage Onesa account</a>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/password">Change password</Link>
+                    </DropdownMenuItem>
+                  ))}
                 <DropdownMenuItem
                   onClick={logout}
                   className="cursor-pointer text-destructive focus:text-destructive"

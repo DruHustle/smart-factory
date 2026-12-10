@@ -25,6 +25,7 @@ import { safeSessionStorage } from "@/lib/storage";
 import { userFacingApiError } from "@/lib/errors";
 import { DEMO_ACCOUNTS, type DemoAccount } from "../../../shared/demo-accounts";
 import { onesaAvailable, startOnesa } from "@/lib/api-auth";
+import { ACCESS_CHECK_KEY } from "@/components/PendingAccess";
 
 const DEMO_ACCOUNT_CACHE_KEY = "smart-factory:demo-account-shortcuts:v1";
 const BUILD_ENABLES_DEMO_ACCOUNTS =
@@ -72,6 +73,12 @@ export default function Login() {
   const onesaResult = new URLSearchParams(
     window.location.hash.split("?")[1] || "",
   ).get("onesa");
+  // Set by the pending-access screen when "Check again" ended the session.
+  const [accessChecked] = useState(() => {
+    const checked = safeSessionStorage.getItem(ACCESS_CHECK_KEY) === "1";
+    safeSessionStorage.removeItem(ACCESS_CHECK_KEY);
+    return checked;
+  });
   useEffect(() => {
     let active = true;
     void onesaAvailable()
@@ -189,12 +196,18 @@ export default function Login() {
           {/* Subtitle */}
           <CardDescription className="text-muted-foreground">
             {hostedWorkspace
-              ? "Sign in to Smart Factory."
+              ? "Sign in with your Onesa account."
               : "Industrial Monitoring & Control Platform"}
           </CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-6">
+          {accessChecked && !onesaResult && (
+            <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
+              Your access may have been approved. Sign in again to open the
+              factory.
+            </p>
+          )}
           {onesaResult && (
             <p role="status">
               {onesaResult === "link"
@@ -232,8 +245,8 @@ export default function Login() {
           {/* Login Form */}
           {hostedWorkspace && onesaEnabled === false && (
             <div role="status" className="space-y-2 text-sm">
-              <p>Onesa Identity sign-in is currently unavailable. Factory access
-              remains locked until your account can be verified.</p>
+              <p>Sign-in is unavailable right now, so the factory stays locked
+              until we can verify your account. Try again in a few minutes.</p>
               <Button type="button" variant="outline" disabled={isLoading}
                 onClick={() => {
                   setOnesaEnabled(null);
@@ -411,10 +424,16 @@ export default function Login() {
           )}
 
           {/* Footer */}
-          <div className="mt-6 text-center text-xs text-muted-foreground space-y-1">
-            <p>Account access through Onesa Identity</p>
-            <p>v1.0.0-stable</p>
-          </div>
+          {hostedWorkspace && (
+            <p className="mt-6 text-center text-sm">
+              <a
+                href="/"
+                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Back to Smart Factory home
+              </a>
+            </p>
+          )}
         </CardContent>
       </Card>
     </main>

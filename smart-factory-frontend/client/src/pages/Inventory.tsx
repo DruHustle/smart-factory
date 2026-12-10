@@ -34,6 +34,7 @@ import {
   EmptyState,
   FilterToolbar,
   StatusBadge,
+  SampleReported,
   SampleTime,
 } from "@/components/workspace/Primitives";
 import { Button } from "@/components/ui/button";
@@ -523,8 +524,10 @@ function LegacyInventory() {
                           </td>
                           <td className="p-3 text-xs">
                             <ItemMeasurements item={item} />
-                            Sample reported <SampleTime value={item.sampleAt} />
-                            <p className="mt-1 capitalize">{item.mode}</p>
+                            <SampleReported value={item.sampleAt} />
+                            {item.sampleAt != null && (
+                              <p className="mt-1 capitalize">{item.mode}</p>
+                            )}
                           </td>
                           <td className="p-3">
                             <Capabilities item={item} emptyPlaceholder />
@@ -613,8 +616,13 @@ function LegacyInventory() {
                       </div>
                       <ItemMeasurements item={item} />
                       <p className="text-xs">
-                        Sample reported <SampleTime value={item.sampleAt} /> ·{" "}
-                        <span className="capitalize">{item.mode}</span>
+                        <SampleReported value={item.sampleAt} />
+                        {item.sampleAt != null && (
+                          <>
+                            {" · "}
+                            <span className="capitalize">{item.mode}</span>
+                          </>
+                        )}
                       </p>
                       <Capabilities item={item} />
                     </article>

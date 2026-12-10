@@ -113,20 +113,38 @@ export default function Register() {
   if (hostedWorkspace) return (
     <RegistrationShell>
       <Card className="relative z-10 w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold">Sign up</h1>
+        <CardHeader className="space-y-2">
+          <h1 className="text-2xl font-bold">Create your account</h1>
           <CardDescription>
-            A Factory administrator approves the role you need before you can access factory records.
+            You sign up with an Onesa account. A Factory administrator then
+            approves the access your work needs.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full">
-            <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-          </Button>
-          <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
+        <CardContent className="space-y-5">
+          <section aria-labelledby="join-workspace" className="space-y-2">
+            <h2 id="join-workspace" className="font-semibold">Join your factory’s workspace</h2>
+            <p className="text-sm text-muted-foreground">
+              For operators, technicians and engineers whose factory already
+              uses Smart Factory.
+            </p>
+            <Button asChild className="w-full">
+              <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
+            </Button>
+          </section>
+          <section aria-labelledby="set-up-workspace" className="space-y-2 border-t border-border pt-5">
+            <h2 id="set-up-workspace" className="font-semibold">Set up Smart Factory for your company</h2>
+            <p className="text-sm text-muted-foreground">
+              For the person who will manage access for this factory. Requests
+              are reviewed before administrator access is granted.
+            </p>
+            <Button asChild variant="outline" className="w-full">
+              <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
+            </Button>
+          </section>
+          <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+            Already have an account?{" "}
+            <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link>
+          </p>
         </CardContent>
       </Card>
     </RegistrationShell>

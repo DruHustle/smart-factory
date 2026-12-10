@@ -3,6 +3,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { roleLabel } from "@/lib/access";
+import { waitingForAccess } from "@/lib/access-requests";
+import { hostedWorkspace } from "@/lib/portal-account";
 import {
   PageHeader,
   EmptyState,
@@ -99,6 +101,9 @@ export default function UserAccess({
   const [approvalRole, setApprovalRole] =
     useState<(typeof roles)[number]>("viewer");
   const [dismissal, setDismissal] = useState<AccountRequest | null>(null);
+  const [waitingRoles, setWaitingRoles] = useState<
+    Record<number, (typeof roles)[number]>
+  >({});
   const done = async (message: string) => {
     toast.success(message);
     setAction(null);
@@ -148,6 +153,13 @@ export default function UserAccess({
     onSuccess: () => done("Role updated; existing sessions revoked."),
     onError: failure,
   });
+  const approveAccess = trpc.users.setRole.useMutation({
+    onSuccess: (approved) =>
+      done(
+        `${approved.name || approved.email || "The account"} can now use Smart Factory as ${roleLabel(approved.role)}. They sign in again to open the factory.`,
+      ),
+    onError: failure,
+  });
   const enabled = trpc.users.setEnabled.useMutation({
     onSuccess: () => done("Account access updated; existing sessions revoked."),
     onError: failure,
@@ -166,6 +178,7 @@ export default function UserAccess({
   const busy =
     create.isPending ||
     role.isPending ||
+    approveAccess.isPending ||
     enabled.isPending ||
     revoke.isPending ||
     reset.isPending ||
@@ -178,6 +191,8 @@ export default function UserAccess({
         description="Account administration is available to approved individual administrators viewing Live data."
       />
     );
+  const waiting = waitingForAccess(list.data);
+  const requestCount = (requests.data?.length ?? 0) + waiting.length;
   const accounts =
     list.data?.filter((a) =>
       [a.name, a.email].join(" ").toLowerCase().includes(search.toLowerCase()),
@@ -214,14 +229,17 @@ export default function UserAccess({
           <CardTitle>
             Account requests{" "}
             <span className="text-sm font-normal text-muted-foreground">
-              {requests.data?.length ?? ""}
+              {requests.data || list.data ? requestCount : ""}
             </span>
           </CardTitle>
           <Button
             size="sm"
             variant="outline"
             disabled={requests.isFetching}
-            onClick={() => void requests.refetch()}
+            onClick={() => {
+              void requests.refetch();
+              void list.refetch();
+            }}
           >
             <RefreshCw className="size-4" />
             {requests.isFetching ? "Refreshing…" : "Refresh requests"}
@@ -232,27 +250,125 @@ export default function UserAccess({
             <summary className="cursor-pointer font-medium">
               How account approval works
             </summary>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
-              <li>
-                Ask the person to choose Register on the sign-in page and submit
-                their own details and password. Their request appears here.
-              </li>
-              <li>
-                Verify their identity and factory affiliation, then approve only
-                the role their work needs. Viewer is the starting role.
-              </li>
-              <li>
-                Tell them when approval is complete. They sign in with their
-                original requested password and select Live data. Confirm
-                approval directly; this page does not confirm email delivery.
-              </li>
-            </ol>
-            <p className="mt-3 text-muted-foreground">
-              You do not need their password to approve a request. Create
-              account is available when registration is not suitable; it uses a
-              temporary password that must be changed at first sign-in.
-            </p>
+            {hostedWorkspace ? (
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
+                <li>
+                  Ask the person to open Smart Factory, choose Create account
+                  and sign up with their Onesa account, then sign in once. They
+                  appear here under Waiting for access.
+                </li>
+                <li>
+                  Verify their identity and factory affiliation, then approve
+                  only the role their work needs. Viewer is the starting role.
+                </li>
+                <li>
+                  Tell them they’re approved. They choose Check again, or sign
+                  in again, to open the factory.
+                </li>
+              </ol>
+            ) : (
+              <>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
+                  <li>
+                    Ask the person to choose Register on the sign-in page and
+                    submit their own details and password. Their request appears
+                    here.
+                  </li>
+                  <li>
+                    Verify their identity and factory affiliation, then approve
+                    only the role their work needs. Viewer is the starting role.
+                  </li>
+                  <li>
+                    Tell them when approval is complete. They sign in with their
+                    original requested password and select Live data. Confirm
+                    approval directly; this page does not confirm email
+                    delivery.
+                  </li>
+                </ol>
+                <p className="mt-3 text-muted-foreground">
+                  You do not need their password to approve a request. Create
+                  account is available when registration is not suitable; it
+                  uses a temporary password that must be changed at first
+                  sign-in.
+                </p>
+              </>
+            )}
           </details>
+          {waiting.length > 0 && (
+            <section aria-labelledby="waiting-for-access" className="space-y-2">
+              <h3 id="waiting-for-access" className="text-sm font-semibold">
+                Waiting for access{" "}
+                <Badge variant="secondary">{waiting.length}</Badge>
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                These people signed in with their Onesa account. Verify each
+                person’s identity and factory affiliation before you approve.
+              </p>
+              <ul className="divide-y rounded-lg border">
+                {waiting.map((person) => {
+                  const chosen = waitingRoles[person.id] ?? "viewer";
+                  return (
+                    <li
+                      key={person.id}
+                      className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium break-words">
+                          {person.name || person.email}
+                        </p>
+                        <p className="break-all text-sm text-muted-foreground">
+                          {person.email}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Signed up{" "}
+                          <SampleTime value={person.createdAt?.toISOString()} />
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Select
+                          value={chosen}
+                          disabled={busy}
+                          onValueChange={(value) =>
+                            setWaitingRoles((current) => ({
+                              ...current,
+                              [person.id]: value as (typeof roles)[number],
+                            }))
+                          }
+                        >
+                          <SelectTrigger
+                            className="w-36"
+                            aria-label={`Approval role for ${person.name || person.email}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles.map((r) => (
+                              <SelectItem key={r} value={r}>
+                                {roleLabel(r)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() =>
+                            approveAccess.mutate({
+                              id: person.id,
+                              role: chosen,
+                              expectedVersion: person.accessVersion,
+                            })
+                          }
+                        >
+                          Approve {roleLabel(chosen).toLowerCase()} access
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           {requests.isLoading ? (
             <p role="status">Loading requests…</p>
           ) : requests.error ? (
@@ -270,10 +386,13 @@ export default function UserAccess({
               }
             />
           ) : !requests.data?.length ? (
-            <p className="text-sm text-muted-foreground">
-              No requests awaiting review. Ask colleagues to choose Register on
-              the sign-in page, then refresh this list.
-            </p>
+            waiting.length ? null : (
+              <p className="text-sm text-muted-foreground">
+                {hostedWorkspace
+                  ? "No one is waiting for access. People appear here after they sign up with their Onesa account and sign in to Smart Factory once."
+                  : "No requests awaiting review. Ask colleagues to choose Register on the sign-in page, then refresh this list."}
+              </p>
+            )
           ) : (
             <ul className="divide-y">
               {requests.data.map((request) => {
@@ -552,27 +671,13 @@ export default function UserAccess({
                         </Badge>
                       )}
                     </p>
-                    {a.onesaAccessPending && (
-                      <div className="mt-2 space-y-2 text-sm">
-                        <p>
-                          Onesa sign-in confirmed. Verify this person's identity
-                          and factory affiliation before approving local access.
-                        </p>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy || !!a.disabledAt}
-                          onClick={() =>
-                            role.mutate({
-                              id: a.id,
-                              role: "viewer",
-                              expectedVersion: a.accessVersion,
-                            })
-                          }
-                        >
-                          Approve viewer access
-                        </Button>
-                      </div>
+                    {a.onesaAccessPending && !a.disabledAt && (
+                      <p className="mt-1 text-sm">
+                        <Badge variant="outline">Waiting for access</Badge>{" "}
+                        <span className="text-muted-foreground">
+                          Approve in Account requests above.
+                        </span>
+                      </p>
                     )}
                     <p
                       className="break-all text-sm text-muted-foreground"

@@ -47,26 +47,51 @@ const samplePassport = demoPassportPath({
   zone: "Packaging",
 });
 
+const accessSteps = [
+  {
+    title: "Create your account",
+    description:
+      "Sign up with an Onesa account, or sign in if you already have one.",
+  },
+  {
+    title: "Get approved",
+    description:
+      "Your Factory administrator checks who you are and approves the access your work needs.",
+  },
+  {
+    title: "Open your factory",
+    description:
+      "Sign in to see equipment, alerts and readings for the sites you work on.",
+  },
+];
+
+const legalLinks = [
+  { label: "Imprint", href: "https://onesa.eu/en/impressum" },
+  { label: "Privacy", href: "https://onesa.eu/en/privacy" },
+  { label: "Accessibility", href: "https://onesa.eu/en/accessibility" },
+  { label: "Contact", href: "https://onesa.eu/en/contact" },
+];
+
 export default function FactoryWelcome() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <span className="inline-flex items-center gap-2 font-semibold">
             <Factory aria-hidden="true" className="size-5 text-primary" />
             Smart Factory
           </span>
-          <div className="flex flex-wrap gap-2">
+          <nav aria-label="Account" className="flex flex-wrap gap-2">
             <Button asChild>
               <a href="#/login">Sign in</a>
             </Button>
             <Button asChild variant="outline">
               <a href="#/register">Create account</a>
             </Button>
-          </div>
+          </nav>
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-6 py-12 sm:py-16">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
           See what is happening on your factory floor
         </h1>
@@ -74,9 +99,43 @@ export default function FactoryWelcome() {
           Smart Factory helps plant operators, maintenance teams and engineers
           track equipment, investigate incidents and review service history.
         </p>
-        <section aria-labelledby="factory-feature-tour" className="mt-10">
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button asChild size="lg">
+            <a href="#/login">Sign in to your factory</a>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <a href={"#" + samplePassport}>View a sample product passport</a>
+          </Button>
+        </div>
+
+        <section aria-labelledby="factory-access-steps" className="mt-14">
+          <h2 id="factory-access-steps" className="text-xl font-semibold">
+            How access works
+          </h2>
+          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+            {accessSteps.map((step, index) => (
+              <li
+                key={step.title}
+                className="rounded-lg border border-border bg-card p-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-7 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                >
+                  {index + 1}
+                </span>
+                <h3 className="mt-3 font-semibold">{step.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {step.description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="factory-feature-tour" className="mt-14">
           <h2 id="factory-feature-tour" className="text-xl font-semibold">
-            Explore with sample data
+            What you can do
           </h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {features.map(
@@ -90,23 +149,52 @@ export default function FactoryWelcome() {
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {description}
                   </p>
-                  <p className="rounded-md bg-muted p-3 text-sm">{sample}</p>
+                  <p className="w-full border-l-2 border-primary/60 pl-3 text-sm">
+                    <span className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Example
+                    </span>
+                    {sample}
+                  </p>
                   <Button asChild variant="outline" className="mt-auto">
                     <a
                       href={`#/login?returnTo=${encodeURIComponent("#" + path)}`}
                     >
-                      Open {title.toLowerCase()}
+                      Sign in to open {title.toLowerCase()}
                     </a>
                   </Button>
                 </article>
               ),
             )}
           </div>
-          <Button asChild variant="secondary" className="mt-5">
-            <a href={"#" + samplePassport}>View a sample product passport</a>
-          </Button>
         </section>
-      </div>
-    </main>
+      </main>
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            Smart Factory by{" "}
+            <a
+              href="https://onesa.eu/en/products"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              Onesa UG
+            </a>
+          </p>
+          <nav aria-label="Legal">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {legalLinks.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    </div>
   );
 }
