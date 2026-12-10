@@ -1,6 +1,12 @@
-import { Activity, Boxes, Factory, ShieldAlert, Wrench } from "lucide-react";
+import {
+  Activity,
+  Boxes,
+  ShieldAlert,
+  Wrench,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { demoPassportPath } from "@shared/demo-passport";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const features = [
   {
@@ -77,10 +83,7 @@ export default function FactoryWelcome() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <span className="inline-flex items-center gap-2 font-semibold">
-            <Factory aria-hidden="true" className="size-5 text-primary" />
-            Smart Factory
-          </span>
+          <OnesaLockup />
           <nav aria-label="Account" className="flex flex-wrap gap-2">
             <Button asChild>
               <a href="#/login">Sign in</a>
@@ -170,15 +173,18 @@ export default function FactoryWelcome() {
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            Smart Factory by{" "}
-            <a
-              href="https://onesa.eu/en/products"
-              className="underline underline-offset-4 hover:text-foreground"
-            >
-              Onesa UG
-            </a>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <OnesaLockup size="sm" />
+            <span>
+              A product of{" "}
+              <a
+                href="https://onesa.eu/en/products"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                Onesa UG
+              </a>
+            </span>
+          </div>
           <nav aria-label="Legal">
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {legalLinks.map((link) => (

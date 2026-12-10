@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Clock3, Factory } from "lucide-react";
+import { Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { safeSessionStorage } from "@/lib/storage";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 /** Read by the sign-in screen after "Check again" ends an approved session. */
 export const ACCESS_CHECK_KEY = "smart-factory:access-check";
@@ -56,12 +57,7 @@ export function PendingAccess({
         className="w-full max-w-lg space-y-5 rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8"
         aria-labelledby="factory-access-heading"
       >
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Factory aria-hidden="true" className="size-4" />
-          </span>
-          Smart Factory
-        </div>
+        <OnesaLockup size="sm" />
         <div className="space-y-2">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100">
             <Clock3 aria-hidden="true" className="size-3.5" />

@@ -34,7 +34,12 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LogOut, PanelLeft, Factory, Bell, ChevronDown } from "lucide-react";
+import {
+  LogOut,
+  PanelLeft,
+  Bell,
+  ChevronDown,
+} from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -43,6 +48,7 @@ import { safeLocalStorage } from "@/lib/storage";
 import { hasMinimumRole } from "@/lib/access";
 import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
 import { hostedWorkspace, portalSecurity } from "@/lib/portal-account";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const menuItems = primaryDestinations;
 const groups = navigationGroups;
@@ -80,11 +86,8 @@ export default function DashboardLayout({
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
           <div className="flex flex-col items-center gap-4">
-            <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-              <Factory className="h-12 w-12 text-primary" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-center text-foreground">
-              Smart Factory Dashboard
+            <h1 className="text-center">
+              <OnesaLockup size="lg" />
             </h1>
             <p className="text-sm text-muted-foreground text-center max-w-sm">
               Monitor and manage your industrial IoT devices with real-time
@@ -418,13 +421,8 @@ function DashboardLayoutContent({
                 <PanelLeft className="h-4 w-4 text-sidebar-foreground" />
               </button>
               {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                    <Factory className="w-5 h-5 text-primary-foreground" />
-                  </div>
-                  <span className="font-semibold tracking-tight truncate text-sidebar-foreground">
-                    Smart Factory
-                  </span>
+                <div className="flex min-w-0 items-center">
+                  <OnesaLockup />
                 </div>
               ) : null}
             </div>
