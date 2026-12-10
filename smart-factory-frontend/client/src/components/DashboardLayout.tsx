@@ -422,7 +422,7 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed ? (
                 <div className="flex min-w-0 items-center">
-                  <OnesaLockup />
+                  <OnesaLockup size="sm" />
                 </div>
               ) : null}
             </div>
