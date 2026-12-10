@@ -32,7 +32,7 @@ test("Onesa sign-in carries a protected destination and keeps a useful retry aft
 test("a pending Portal account displays approval status, requests no factory records and can sign out",async({page})=>{
   const calls=await fixture(page,true);
   await page.goto("/#/monitoring?asset=17");
-  await expect(page.getByRole("heading",{name:"You’re signed in"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Your access is waiting for approval"})).toBeVisible();
   await expect(page.getByText("member@example.test")).toBeVisible();
   expect(calls.filter(name=>!name.startsWith("auth."))).toEqual([]);
   await page.getByRole("button",{name:"Sign out",exact:true}).click();

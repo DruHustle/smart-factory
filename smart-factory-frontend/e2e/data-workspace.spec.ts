@@ -941,7 +941,7 @@ test("engineers can change the shared factory timezone without commissioning shi
   await page.getByRole("button", { name: "Timezone: Europe/Berlin, change factory timezone" }).click();
   await dialog.getByLabel("Site timezone").fill("America/Argentina/Buenos_Aires");
   await dialog.getByRole("button", { name: "Save timezone" }).click();
-  const longZone = page.getByRole("button", { name: "Change factory timezone, current America/Argentina/Buenos_Aires" });
+  const longZone = page.getByRole("button", { name: "Timezone: America/Argentina/Buenos_Aires, change factory timezone" });
   await expect(longZone).toBeVisible();
   const box = await longZone.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
