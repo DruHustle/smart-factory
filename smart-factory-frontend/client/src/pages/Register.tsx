@@ -13,13 +13,20 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Factory, Lock, Mail, User, Eye, EyeOff } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  User,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { userFacingApiError } from "@/lib/errors";
 import { FirstAdministratorHelp } from "@/components/FirstAdministratorHelp";
 import { hostedWorkspace, identityRegistration, rememberRegistration } from "@/lib/portal-account";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const REQUESTED_ROLES = [
   "Administrator",
@@ -114,6 +121,7 @@ export default function Register() {
     <RegistrationShell>
       <Card className="relative z-10 w-full max-w-md">
         <CardHeader className="space-y-2">
+          <OnesaLockup className="mb-2" />
           <h1 className="text-2xl font-bold">Create your account</h1>
           <CardDescription>
             You sign up with an Onesa account. A Factory administrator then
@@ -156,9 +164,7 @@ export default function Register() {
         <Card className="relative z-10 w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mb-4 flex justify-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
-                <Factory className="h-7 w-7 text-primary-foreground" />
-              </div>
+              <OnesaLockup size="lg" />
             </div>
             <h1 className="text-2xl font-bold tracking-wide">Choose a role</h1>
             <CardDescription>
@@ -283,11 +289,8 @@ export default function Register() {
       {/* Register Card */}
       <Card className="w-full max-w-md relative z-10 animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          {/* Logo - Matches Login Page Gradient and Shadow */}
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
-              <Factory className="w-7 h-7 text-primary-foreground" />
-            </div>
+          <div className="mb-4 flex justify-center">
+            <OnesaLockup size="lg" />
           </div>
 
           {/* Title */}

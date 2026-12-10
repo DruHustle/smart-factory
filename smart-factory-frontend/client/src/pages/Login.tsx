@@ -15,7 +15,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Factory, Lock, Mail, Eye, EyeOff } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -26,6 +31,7 @@ import { userFacingApiError } from "@/lib/errors";
 import { DEMO_ACCOUNTS, type DemoAccount } from "../../../shared/demo-accounts";
 import { onesaAvailable, startOnesa } from "@/lib/api-auth";
 import { ACCESS_CHECK_KEY } from "@/components/PendingAccess";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const DEMO_ACCOUNT_CACHE_KEY = "smart-factory:demo-account-shortcuts:v1";
 const BUILD_ENABLES_DEMO_ACCOUNTS =
@@ -183,15 +189,10 @@ export default function Login() {
       {/* Login Card */}
       <Card className="relative z-10 w-full max-w-md animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          {/* Logo */}
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
-              <Factory className="w-7 h-7 text-primary-foreground" />
-            </div>
-          </div>
-
-          {/* Title */}
-          <h1 className="text-2xl font-bold tracking-wide">Smart Factory</h1>
+          {/* Brand lockup is the page heading: "Onesa Smart Factory" */}
+          <h1 className="mb-2 flex justify-center">
+            <OnesaLockup size="lg" />
+          </h1>
 
           {/* Subtitle */}
           <CardDescription className="text-muted-foreground">

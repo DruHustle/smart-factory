@@ -7,6 +7,7 @@ import {
 } from "react";
 import { resolveApiBase } from "@/lib/api-base";
 import { runtimeCompatibility } from "@shared/runtime-contract";
+import { OnesaLockup } from "@/components/OnesaLockup";
 const RuntimeCapabilities = createContext<readonly string[]>([]);
 export function useRuntimeCapability(capability: string) {
   return useContext(RuntimeCapabilities).includes(capability);
@@ -53,7 +54,9 @@ export function RuntimeBoundary({ children }: { children: ReactNode }) {
     );
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">Smart Factory</h1>
+      <h1>
+        <OnesaLockup size="lg" />
+      </h1>
       {state === undefined ? (
         <p role="status">Connecting to the workspace…</p>
       ) : (
