@@ -58,7 +58,7 @@ export default function ResetPassword() {
           <CardDescription>
             {complete
               ? "Sign in with your new password."
-              : "Choose a new password for your Smart Factory account."}
+              : "Choose a new password for your Onesa Factory account."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">

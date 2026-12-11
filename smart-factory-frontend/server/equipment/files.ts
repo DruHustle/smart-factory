@@ -63,7 +63,7 @@ export function installEquipmentFiles(app: express.Express) {
     if (!envelope && req.get("content-type") !== "model/gltf-binary")
       return res.status(415).json({
         error:
-          "Use the Smart Factory model envelope or a binary GLB with bounded mapping header",
+          "Use the Onesa Factory model envelope or a binary GLB with bounded mapping header",
       });
     let manifest: unknown;
     if (!envelope) {

@@ -96,7 +96,7 @@ export function demoOperations(
     evidence: `Recorded ${operationScenarioLabels[scenario].toLowerCase()} scenario; simulated counts and meter values over this exact boundary and interval.`,
     downtime,
     provenance: "simulated",
-    author: "Smart Factory demonstration",
+    author: "Onesa Factory demonstration",
     recordedAt: new Date(endTime).toISOString(),
   };
   if (outage) record.meterStartKwh = null;

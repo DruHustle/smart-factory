@@ -1,4 +1,4 @@
-# Smart Factory Architecture
+# Onesa Factory Architecture
 
 Updated 31 October 2026 for the connected Pi/DHT11 bench, account requests, factory layout, Assistant, demo sandbox and FX/TSN experience. Exact runtime and qualification identities are separate from this architecture description.
 

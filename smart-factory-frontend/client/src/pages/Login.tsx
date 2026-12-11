@@ -189,7 +189,7 @@ export default function Login() {
       {/* Login Card */}
       <Card className="relative z-10 w-full max-w-md animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          {/* Brand lockup is the page heading: "Onesa Smart Factory" */}
+          {/* Brand lockup is the page heading: "Onesa Factory" */}
           <h1 className="mb-2 flex justify-center">
             <OnesaLockup size="lg" />
           </h1>
@@ -431,7 +431,7 @@ export default function Login() {
                 href="/"
                 className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
-                Back to Smart Factory home
+                Back to Onesa Factory home
               </a>
             </p>
           )}

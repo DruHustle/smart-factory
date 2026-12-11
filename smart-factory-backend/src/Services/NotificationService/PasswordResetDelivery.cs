@@ -115,7 +115,7 @@ public static class PasswordResetDeliveryPolicy
         throw new ArgumentOutOfRangeException(nameof(resetId));
 
     public static string Body(string resetUrl, DateTimeOffset expiresAt) =>
-        "A password reset was requested for your Smart Factory account.\n\n" +
+        "A password reset was requested for your Onesa Factory account.\n\n" +
         "Choose a new password using this one-time link:\n" + resetUrl + "\n\n" +
         "This link expires at " + expiresAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture) +
         ". It cannot be used after a successful reset.\n\n" +

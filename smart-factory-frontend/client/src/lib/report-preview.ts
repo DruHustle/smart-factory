@@ -8,7 +8,7 @@ export async function openReportPreview(
       "Allow popups for this application, then try exporting again.",
     );
   preview.opener = null;
-  preview.document.title = "Preparing report · Smart Factory";
+  preview.document.title = "Preparing report · Onesa Factory";
   preview.document.body.textContent = "Preparing your report…";
   try {
     const { html } = await generate();

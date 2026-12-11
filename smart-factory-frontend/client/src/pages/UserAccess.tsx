@@ -156,7 +156,7 @@ export default function UserAccess({
   const approveAccess = trpc.users.setRole.useMutation({
     onSuccess: (approved) =>
       done(
-        `${approved.name || approved.email || "The account"} can now use Smart Factory as ${roleLabel(approved.role)}. They sign in again to open the factory.`,
+        `${approved.name || approved.email || "The account"} can now use Onesa Factory as ${roleLabel(approved.role)}. They sign in again to open the factory.`,
       ),
     onError: failure,
   });
@@ -253,7 +253,7 @@ export default function UserAccess({
             {hostedWorkspace ? (
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
                 <li>
-                  Ask the person to open Smart Factory, choose Create account
+                  Ask the person to open Onesa Factory, choose Create account
                   and sign up with their Onesa account, then sign in once. They
                   appear here under Waiting for access.
                 </li>
@@ -389,7 +389,7 @@ export default function UserAccess({
             waiting.length ? null : (
               <p className="text-sm text-muted-foreground">
                 {hostedWorkspace
-                  ? "No one is waiting for access. People appear here after they sign up with their Onesa account and sign in to Smart Factory once."
+                  ? "No one is waiting for access. People appear here after they sign up with their Onesa account and sign in to Onesa Factory once."
                   : "No requests awaiting review. Ask colleagues to choose Register on the sign-in page, then refresh this list."}
               </p>
             )

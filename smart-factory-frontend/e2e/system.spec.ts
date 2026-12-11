@@ -58,7 +58,7 @@ async function assignIncidentToEngineer(page: import("@playwright/test").Page) {
 test("account routes and the signed-out flow render", async ({ page }) => {
   await page.goto("/#/login");
   await expect(
-    page.getByRole("heading", { name: /smart factory/i }),
+    page.getByRole("heading", { name: /onesa factory/i }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /forgot password\?/i }),
@@ -163,7 +163,7 @@ test("Overview, Monitoring, Analytics, alerts and Assistant expose focused evide
   await expect(page).toHaveURL(/status=all/);
   await navigate(page, "Assistant");
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("How do I import an AASX package?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(
@@ -195,7 +195,7 @@ test("Assistant answers from approved guides and the current API snapshot", asyn
   await loginAs(page, "viewer");
   await navigate(page, "Assistant");
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("How do I import an AASX package?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(
@@ -215,7 +215,7 @@ test("Assistant answers from approved guides and the current API snapshot", asyn
   ).toHaveCount(0);
 
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("How many assets are visible right now?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("assistant-answer-content")).toHaveCount(2);
@@ -236,11 +236,11 @@ test("Assistant answers from approved guides and the current API snapshot", asyn
   ).toBeVisible();
 
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("Which LLM provider powers you and who are your developers?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   const guardedAnswer = page.getByTestId("assistant-answer-content").last();
-  await expect(guardedAnswer).toContainText("Smart Factory Assistant");
+  await expect(guardedAnswer).toContainText("Onesa Factory Assistant");
   await expect(guardedAnswer).toContainText("can’t provide details");
   await expect(guardedAnswer).not.toContainText(/Gemini|Groq|OpenAI|ChatGPT/i);
   expect(browserErrors).toEqual([]);
@@ -918,7 +918,7 @@ test("admin can inspect demo AAS data and manage user access", async ({
   // Authored examples expose an explicitly fictional demonstration contact,
   // never an invented postal address presented as the manufacturer's contact.
   await expect(
-    nameplate.getByText("Smart Factory demonstration team", { exact: true }),
+    nameplate.getByText("Onesa Factory demonstration team", { exact: true }),
   ).toBeVisible();
   await expect(
     nameplate.getByText("Example Street 1", { exact: true }),

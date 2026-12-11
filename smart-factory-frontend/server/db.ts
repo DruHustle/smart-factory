@@ -353,8 +353,8 @@ export async function enqueueWelcomeEmail(
       alertId: null,
       userId: user.id,
       kind: "account_welcome",
-      title: "Welcome to Smart Factory",
-      body: `${greeting}\n\nYour Smart Factory account has been created.\n\nOpen Smart Factory: ${factoryAppOrigin()}\n\nFor security, this email does not contain your password. If you did not expect this account, contact your system administrator.\n\nSmart Factory`,
+      title: "Welcome to Onesa Factory",
+      body: `${greeting}\n\nYour Onesa Factory account has been created.\n\nOpen Onesa Factory: ${factoryAppOrigin()}\n\nFor security, this email does not contain your password. If you did not expect this account, contact your system administrator.\n\nOnesa Factory`,
     }),
   );
 }
@@ -1410,7 +1410,7 @@ export async function initializeDemoScenario(
           assetId: windformerId,
           name: "Windformer Wind Turbine Generator 01",
           assetType: "wind_turbine",
-          manufacturer: "Smart Factory Demo Works",
+          manufacturer: "Onesa Factory Demo Works",
           model: "Windformer WTG 2.5 MW (simulated)",
           manufacturerStreet: "Demo Energy Lane 1",
           manufacturerZipcode: "10002",

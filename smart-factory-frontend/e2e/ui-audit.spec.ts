@@ -48,7 +48,7 @@ test("signed-out controls and password visibility expose sound semantics", async
 }) => {
   await page.goto("/#/login");
   await expect(
-    page.getByRole("heading", { name: "Smart Factory" }),
+    page.getByRole("heading", { name: "Onesa Factory" }),
   ).toBeVisible();
   await expectSoundDocumentStructure(page);
   const password = page.locator("#password");

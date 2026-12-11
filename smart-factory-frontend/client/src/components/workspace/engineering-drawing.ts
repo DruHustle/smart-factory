@@ -678,7 +678,7 @@ export function buildEngineeringDrawing(
     );
     text(out, 269, 277, "Full drawing", 2.5, "TEXT", 67);
     text(out, 269, 283, "Unsurveyed", 2.5, "TEXT", 67);
-    text(out, 344, 277, "Smart Factory", 2.7);
+    text(out, 344, 277, "Onesa Factory", 2.7);
     text(
       out,
       344,

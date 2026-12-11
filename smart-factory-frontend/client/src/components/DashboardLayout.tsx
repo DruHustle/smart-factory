@@ -234,7 +234,7 @@ function DashboardLayoutContent({
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${pageTitle} | Smart Factory`;
+    document.title = `${pageTitle} | Onesa Factory`;
     return () => {
       document.title = previousTitle;
     };

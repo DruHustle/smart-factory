@@ -133,14 +133,14 @@ export default function Register() {
             <h2 id="join-workspace" className="font-semibold">Join your factory’s workspace</h2>
             <p className="text-sm text-muted-foreground">
               For operators, technicians and engineers whose factory already
-              uses Smart Factory.
+              uses Onesa Factory.
             </p>
             <Button asChild className="w-full">
               <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
             </Button>
           </section>
           <section aria-labelledby="set-up-workspace" className="space-y-2 border-t border-border pt-5">
-            <h2 id="set-up-workspace" className="font-semibold">Set up Smart Factory for your company</h2>
+            <h2 id="set-up-workspace" className="font-semibold">Set up Onesa Factory for your company</h2>
             <p className="text-sm text-muted-foreground">
               For the person who will manage access for this factory. Requests
               are reviewed before administrator access is granted.
@@ -465,7 +465,7 @@ export default function Register() {
 
           {/* Footer - Matches Login Page */}
           <div className="mt-6 text-center text-xs text-muted-foreground space-y-1">
-            <p>Protected by Smart Factory Identity Service</p>
+            <p>Protected by Onesa Factory Identity Service</p>
             <p>v1.0.0-stable</p>
           </div>
         </CardContent>

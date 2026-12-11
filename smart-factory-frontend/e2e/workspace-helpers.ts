@@ -15,7 +15,7 @@ export async function navigate(page: Page, name: string) {
     Dashboard: "Overview",
     "OTA Updates": "Firmware & updates",
     "User Access": "Users & access",
-    "Smart Factory Assistant": "Assistant",
+    "Onesa Factory Assistant": "Assistant",
   };
   const label = labels[name] ?? name;
   if (["Integrations", "Users & access"].includes(label)) {

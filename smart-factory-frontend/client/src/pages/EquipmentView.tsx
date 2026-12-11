@@ -162,7 +162,7 @@ export default function EquipmentView({
           </select>
           {catalog.isError && (
             <p role="alert">
-              Local equipment could not be loaded. Check Smart Factory storage.
+              Local equipment could not be loaded. Check Onesa Factory storage.
             </p>
           )}
           {writable && (
@@ -323,8 +323,8 @@ export default function EquipmentView({
                 </Button>
               </form>
               <p className="mt-3 text-xs text-muted-foreground">
-                Uses Smart Factory storage and auth. No Onesa pairing is
-                required. Models and mappings are owned and validated by Smart
+                Uses Onesa Factory storage and auth. No Onesa pairing is
+                required. Models and mappings are owned and validated by Onesa
                 Factory.
               </p>
             </details>
