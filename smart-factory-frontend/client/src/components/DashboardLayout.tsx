@@ -90,8 +90,8 @@ export default function DashboardLayout({
               <OnesaLockup size="lg" />
             </h1>
             <p className="text-sm text-muted-foreground text-center max-w-sm">
-              Monitor and manage your industrial IoT devices with real-time
-              analytics and alerts.
+              The assets, alerts and readings your shift depends on, together
+              in one place.
             </p>
           </div>
           <Button
