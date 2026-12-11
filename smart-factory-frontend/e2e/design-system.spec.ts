@@ -103,7 +103,7 @@ for (const width of [360, 390, 768, 1024, 1440])
         }
       }
       const composer = page.getByRole("textbox", {
-        name: "Ask the Smart Factory Assistant",
+        name: "Ask the Onesa Factory Assistant",
       });
       await composer.fill("Why does Showcase pump 01 need attention?");
       await page.getByRole("button", { name: "Ask", exact: true }).click();

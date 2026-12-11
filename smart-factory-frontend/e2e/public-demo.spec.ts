@@ -146,7 +146,7 @@ for (const role of ["Admin", "Engineer", "Operator", "Viewer"]) {
     ).toBeVisible();
     await page.goto("/#/assistant");
     await page
-      .getByLabel("Ask the Smart Factory Assistant")
+      .getByLabel("Ask the Onesa Factory Assistant")
       .fill("How many assets are visible in this workspace?");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await expect(

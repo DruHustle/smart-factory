@@ -104,7 +104,7 @@ public sealed class PasswordResetDeliveryWorker(
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
-            await sender.Send(delivery.Email, "Reset your Smart Factory password",
+            await sender.Send(delivery.Email, "Reset your Onesa Factory password",
                 PasswordResetDeliveryPolicy.Body(resetUrl!, delivery.ExpiresAt),
                 PasswordResetDeliveryPolicy.ProviderIdentity(delivery.Id), timeout.Token);
         }

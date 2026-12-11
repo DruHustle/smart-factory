@@ -16,7 +16,7 @@ for (const line of source.split(/\r?\n/)) {
 const defaults = new Map([
   ["EMAIL_PROVIDER", "resend"],
   ["EMAIL_DELIVERY_CONFIGURED", "false"],
-  ["RESEND_FROM", "Smart Factory <notifications-factory@onesa.eu>"],
+  ["RESEND_FROM", "Onesa Factory <notifications-factory@onesa.eu>"],
   ["RESEND_ALLOWED_RECIPIENT_DOMAINS", "onesa.eu"],
   ["SES_ENABLED", "false"],
 ]);

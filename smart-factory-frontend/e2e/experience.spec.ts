@@ -167,7 +167,7 @@ test.describe("product experience rendered evidence", () => {
         await capture("alerts");
         await page.goto("/#/assistant");
         await page
-          .getByLabel("Ask the Smart Factory Assistant")
+          .getByLabel("Ask the Onesa Factory Assistant")
           .fill("What evidence is available for the showcase pump?");
         await page.getByRole("button", { name: "Ask", exact: true }).click();
         await expect(

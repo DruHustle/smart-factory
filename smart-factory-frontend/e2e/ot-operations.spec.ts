@@ -236,7 +236,7 @@ test("mobile scenario investigation preserves the same equipment references and 
       response.request().method() === "POST",
   );
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill(
       "Explain the pressure drop and production loss in this recorded scenario.",
     );

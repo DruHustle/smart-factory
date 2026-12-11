@@ -1,4 +1,4 @@
-# OPC UA FX and TSN in Smart Factory
+# OPC UA FX and TSN in Onesa Factory
 
 For the currently connected Raspberry Pi 5, ESP32 WROVER and DHT11 bench, see the [physical end-to-end test and capability boundary](pi-dht11-bench.md). Its MQTT sensor path is distinct from the FX/TSN diagnostic scenarios below.
 
@@ -19,7 +19,7 @@ flowchart TB
     T -.->|Clock and port counters| C
     P[Ordinary OPC UA Client/Server polling] --> G[Pi gateway and MQTT telemetry]
   end
-  C -->|Bounded authenticated HTTPS reports| D[Smart Factory FX and TSN diagnostics]
+  C -->|Bounded authenticated HTTPS reports| D[Onesa Factory FX and TSN diagnostics]
   G --> E[Telemetry worker and dashboard evidence]
   D --> U[UI: reported / configured / verified / unknown]
   S[Four labelled demo scenarios] -->|Simulated browser experience| U

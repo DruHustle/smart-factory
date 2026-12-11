@@ -34,7 +34,7 @@ describe("AutomationML CAEX export", () => {
   });
 
   it("exports an empty hierarchy when the API has no assets", () => {
-    expect(buildAutomationMlPlantLayout([])).toContain('<InstanceHierarchy Name="Smart Factory"></InstanceHierarchy>');
+    expect(buildAutomationMlPlantLayout([])).toContain('<InstanceHierarchy Name="Onesa Factory"></InstanceHierarchy>');
   });
 
   const hasXmlLint = spawnSync("xmllint", ["--version"], { encoding: "utf8" }).status === 0;

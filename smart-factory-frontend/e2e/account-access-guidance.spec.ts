@@ -430,7 +430,7 @@ test("hosted administrator sees an Onesa sign-up waiting and approves only the c
     .click();
   await expect(
     page.getByText(
-      "Synthetic Technician can now use Smart Factory as Operator. They sign in again to open the factory.",
+      "Synthetic Technician can now use Onesa Factory as Operator. They sign in again to open the factory.",
     ),
   ).toBeVisible();
   await expect(waiting).toHaveCount(0);

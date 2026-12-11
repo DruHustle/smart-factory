@@ -99,7 +99,7 @@ export default function FactoryWelcome() {
           See what is happening on your factory floor
         </h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Smart Factory helps plant operators, maintenance teams and engineers
+          Onesa Factory helps plant operators, maintenance teams and engineers
           track equipment, investigate incidents and review service history.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

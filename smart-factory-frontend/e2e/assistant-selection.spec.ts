@@ -81,7 +81,7 @@ for (const width of [390, 1440])
     await provider.selectOption("openai");
     await model.selectOption("approved-model-b");
     await page
-      .getByLabel("Ask the Smart Factory Assistant")
+      .getByLabel("Ask the Onesa Factory Assistant")
       .fill("How do I review source freshness?");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     try {
@@ -101,7 +101,7 @@ for (const width of [390, 1440])
     await provider.selectOption("anthropic");
     await expect(model).toHaveValue("approved-claude-model");
     await page
-      .getByLabel("Ask the Smart Factory Assistant")
+      .getByLabel("Ask the Onesa Factory Assistant")
       .fill("Explain a source observation.");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     await expect(page.getByTestId("assistant-execution").last()).toHaveText(
@@ -112,7 +112,7 @@ for (const width of [390, 1440])
       model: "approved-claude-model",
     });
     await page
-      .getByLabel("Ask the Smart Factory Assistant")
+      .getByLabel("Ask the Onesa Factory Assistant")
       .fill("Review the recorded source again.");
     await page.getByRole("button", { name: "Ask", exact: true }).click();
     const retry = page.getByRole("button", {
@@ -156,7 +156,7 @@ test("the real API honors local mode and rejects unavailable or arbitrary provid
   await page.goto("/#/assistant");
   await page.getByLabel("AI provider", { exact: true }).selectOption("local");
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("How do I review source freshness?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("assistant-execution").last()).toHaveText(
@@ -187,7 +187,7 @@ test("switching data workspace cancels an answer and clears its previous private
     started = true;
   });
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("Review private factory evidence");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect.poll(() => started).toBe(true);
@@ -200,7 +200,7 @@ test("switching data workspace cancels an answer and clears its previous private
     page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
   await page.goto("/#/assistant");
-  await expect(page.getByLabel("Ask the Smart Factory Assistant")).toHaveValue(
+  await expect(page.getByLabel("Ask the Onesa Factory Assistant")).toHaveValue(
     "",
   );
   await expect(page.getByRole("article")).toHaveCount(0);
@@ -234,7 +234,7 @@ test("a compatible older API keeps the Assistant usable without selection reques
   await page.goto("/#/assistant");
   await expect(page.getByLabel("AI provider", { exact: true })).toHaveCount(0);
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("How do I review source freshness?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(
@@ -282,7 +282,7 @@ test("an API rollback while the chooser is open cannot silently discard a select
     });
   });
   await page
-    .getByLabel("Ask the Smart Factory Assistant")
+    .getByLabel("Ask the Onesa Factory Assistant")
     .fill("Review the source observation.");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(

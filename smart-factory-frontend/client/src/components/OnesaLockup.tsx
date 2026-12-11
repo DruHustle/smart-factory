@@ -1,11 +1,11 @@
 import { Factory } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** The accessible name of the Smart Factory brand lockup. */
-export const onesaProductName = "Onesa Smart Factory";
+/** The accessible name of the Onesa Factory brand lockup. */
+export const onesaProductName = "Onesa Factory";
 
 /**
- * Onesa product lockup: the Smart Factory mark, the "onesa" wordmark and the
+ * Onesa product lockup: the factory mark, the "onesa" wordmark and the
  * small product name on one baseline. Screen readers hear one name only.
  * Sizes and colours live in index.css (`.onesa-lockup`), for light and dark.
  */
@@ -28,7 +28,7 @@ export function OnesaLockup({
         </span>
         <span className="onesa-lockup__text">
           <span className="onesa-lockup__wordmark">onesa</span>
-          <span className="onesa-lockup__product">smart factory</span>
+          <span className="onesa-lockup__product">factory</span>
         </span>
       </span>
     </span>

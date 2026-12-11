@@ -150,7 +150,7 @@ function Integrations() {
                   <figcaption className="flex items-center gap-3 rounded-md border border-info/50 bg-card p-4">
                     <EquipmentSymbol className="size-9 text-info" />
                     <span className="text-sm font-medium">
-                      Smart Factory workspace
+                      Onesa Factory workspace
                       <span className="mt-1 block text-xs font-normal text-muted-foreground">
                         Saved integration routes · delivery health is verified
                         separately
