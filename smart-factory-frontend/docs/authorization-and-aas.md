@@ -81,7 +81,7 @@ Repeat those variables in DeviceService's protected environment using its own cl
 
 ## Incident response and downtime
 
-Alerts have a `SF-*` platform error code unless an upstream source supplies a code. These Smart Factory classifications help operators find and route a fault; they are not manufacturer diagnostic codes. Threshold breaches use configured warning and critical limits, are deduplicated while active/acknowledged, and escalate in place when severity increases. Configure limits on the device or gateway detail page.
+Alerts have a `SF-*` platform error code unless an upstream source supplies a code. These Onesa Factory classifications help operators find and route a fault; they are not manufacturer diagnostic codes. Threshold breaches use configured warning and critical limits, are deduplicated while active/acknowledged, and escalate in place when severity increases. Configure limits on the device or gateway detail page.
 
 Operators acknowledge incoming alerts. Engineers assign an alert to an engineer account acting as technician. The assigned technician records downtime when the machine is confirmed unavailable, then resolves the alert after the fault is corrected. A `device_offline` event starts its clock at detection. Admins can reassign or resolve as an override. Resolution is restricted to the assigned engineer or an admin. The UI shows current downtime and the historical mean from downtime start to resolution; it includes only incidents with both timestamps. Alerts without a downtime start do not count toward that mean.
 

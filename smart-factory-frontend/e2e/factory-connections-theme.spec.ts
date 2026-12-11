@@ -190,7 +190,7 @@ for (const width of [390, 1440]) {
       }
     };
     const colours = () => nav.evaluate((element) => {
-      const selectors = [":scope", '[data-sidebar="header"]', '[data-sidebar="menu-button"][data-active="true"]', '[aria-label="Open account menu"]'];
+      const selectors = [":scope", '[data-sidebar="header"]', '[data-sidebar="menu-button"][data-active="true"]', '[data-account-menu]'];
       return selectors.map((selector) => {
         const target = selector === ":scope" ? element : element.querySelector(selector)!;
         const style = getComputedStyle(target);
@@ -202,7 +202,7 @@ for (const width of [390, 1440]) {
     await open();
     await expect(nav).toHaveCSS("background-color", "rgb(15, 22, 41)");
     const baseline = await colours();
-    await nav.getByRole("button", { name: "Open account menu", exact: true }).click();
+    await nav.getByRole("button", { name: /^Open account menu: / }).click();
     await expect(page.getByRole("menu")).toHaveCSS("background-color", "rgb(17, 29, 61)");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();

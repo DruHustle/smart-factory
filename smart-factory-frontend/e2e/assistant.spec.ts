@@ -5,7 +5,7 @@ const out =
   process.env.VISUAL_WORKSPACE_EVIDENCE_DIR ?? "test-results/visual-workspaces";
 const question = "Why does Showcase pump 01 need attention?";
 const input = (page: import("@playwright/test").Page) =>
-  page.getByRole("textbox", { name: "Ask the Smart Factory Assistant" });
+  page.getByRole("textbox", { name: "Ask the Onesa Factory Assistant" });
 async function ask(page: import("@playwright/test").Page, text = question) {
   const answers = page.getByTestId("assistant-answer-content");
   const previous = await answers.count();

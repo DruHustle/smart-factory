@@ -776,7 +776,7 @@ export default function Assistant() {
                         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <Bot className="size-4 text-primary" />
                           <strong className="font-medium text-foreground">
-                            Smart Factory Assistant
+                            Onesa Factory Assistant
                           </strong>
                           {turn.result && (
                             <time
@@ -905,7 +905,7 @@ export default function Assistant() {
                 <Textarea
                   ref={input}
                   id="assistant-question"
-                  aria-label="Ask the Smart Factory Assistant"
+                  aria-label="Ask the Onesa Factory Assistant"
                   aria-invalid={
                     session.draft.length > 500 ||
                     (attempted && invalid) ||

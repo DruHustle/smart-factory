@@ -13,13 +13,20 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Factory, Lock, Mail, User, Eye, EyeOff } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  User,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { userFacingApiError } from "@/lib/errors";
 import { FirstAdministratorHelp } from "@/components/FirstAdministratorHelp";
 import { hostedWorkspace, identityRegistration, rememberRegistration } from "@/lib/portal-account";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const REQUESTED_ROLES = [
   "Administrator",
@@ -113,20 +120,39 @@ export default function Register() {
   if (hostedWorkspace) return (
     <RegistrationShell>
       <Card className="relative z-10 w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold">Sign up</h1>
+        <CardHeader className="space-y-2">
+          <OnesaLockup className="mb-2" />
+          <h1 className="text-2xl font-bold">Create your account</h1>
           <CardDescription>
-            A Factory administrator approves the role you need before you can access factory records.
+            You sign up with an Onesa account. A Factory administrator then
+            approves the access your work needs.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full">
-            <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-          </Button>
-          <Button asChild variant="ghost" className="w-full"><Link href="/login">Back to sign in</Link></Button>
+        <CardContent className="space-y-5">
+          <section aria-labelledby="join-workspace" className="space-y-2">
+            <h2 id="join-workspace" className="font-semibold">Join your factory’s workspace</h2>
+            <p className="text-sm text-muted-foreground">
+              For operators, technicians and engineers whose factory already
+              uses Onesa Factory.
+            </p>
+            <Button asChild className="w-full">
+              <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
+            </Button>
+          </section>
+          <section aria-labelledby="set-up-workspace" className="space-y-2 border-t border-border pt-5">
+            <h2 id="set-up-workspace" className="font-semibold">Set up Onesa Factory for your company</h2>
+            <p className="text-sm text-muted-foreground">
+              For the person who will manage access for this factory. Requests
+              are reviewed before administrator access is granted.
+            </p>
+            <Button asChild variant="outline" className="w-full">
+              <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
+            </Button>
+          </section>
+          <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+            Already have an account?{" "}
+            <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link>
+          </p>
         </CardContent>
       </Card>
     </RegistrationShell>
@@ -138,9 +164,7 @@ export default function Register() {
         <Card className="relative z-10 w-full max-w-md">
           <CardHeader className="space-y-1 text-center">
             <div className="mb-4 flex justify-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary">
-                <Factory className="h-7 w-7 text-primary-foreground" />
-              </div>
+              <OnesaLockup size="lg" />
             </div>
             <h1 className="text-2xl font-bold tracking-wide">Choose a role</h1>
             <CardDescription>
@@ -265,11 +289,8 @@ export default function Register() {
       {/* Register Card */}
       <Card className="w-full max-w-md relative z-10 animate-in fade-in zoom-in duration-500">
         <CardHeader className="space-y-1 text-center">
-          {/* Logo - Matches Login Page Gradient and Shadow */}
-          <div className="flex justify-center mb-4">
-            <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center">
-              <Factory className="w-7 h-7 text-primary-foreground" />
-            </div>
+          <div className="mb-4 flex justify-center">
+            <OnesaLockup size="lg" />
           </div>
 
           {/* Title */}
@@ -444,7 +465,7 @@ export default function Register() {
 
           {/* Footer - Matches Login Page */}
           <div className="mt-6 text-center text-xs text-muted-foreground space-y-1">
-            <p>Protected by Smart Factory Identity Service</p>
+            <p>Protected by Onesa Factory Identity Service</p>
             <p>v1.0.0-stable</p>
           </div>
         </CardContent>

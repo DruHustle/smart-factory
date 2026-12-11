@@ -28,6 +28,7 @@ import {
   EmptyState,
   Measurement,
   PageHeader,
+  SampleReported,
   SampleTime,
   StatusBadge,
 } from "@/components/workspace/Primitives";
@@ -415,7 +416,7 @@ export default function Monitoring() {
                   <div>{renderValues(d.id)}</div>
                   <div className="space-y-1 text-xs lg:col-span-3">
                     <p>
-                      Sample reported <SampleTime value={r?.timestamp} />
+                      <SampleReported value={r?.timestamp} />
                     </p>
                     <ObservationValidity reading={r} />
                     <p className="capitalize text-muted-foreground">

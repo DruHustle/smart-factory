@@ -34,14 +34,21 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LogOut, PanelLeft, Factory, Bell, ChevronDown } from "lucide-react";
+import {
+  LogOut,
+  PanelLeft,
+  Bell,
+  ChevronDown,
+} from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 import { safeLocalStorage } from "@/lib/storage";
 import { hasMinimumRole } from "@/lib/access";
-import { hostedWorkspace } from "@/lib/portal-account";
+import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
+import { hostedWorkspace, portalSecurity } from "@/lib/portal-account";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 const menuItems = primaryDestinations;
 const groups = navigationGroups;
@@ -79,15 +86,12 @@ export default function DashboardLayout({
       <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
           <div className="flex flex-col items-center gap-4">
-            <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
-              <Factory className="h-12 w-12 text-primary" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-center text-foreground">
-              Smart Factory Dashboard
+            <h1 className="text-center">
+              <OnesaLockup size="lg" />
             </h1>
             <p className="text-sm text-muted-foreground text-center max-w-sm">
-              Monitor and manage your industrial IoT devices with real-time
-              analytics and alerts.
+              The assets, alerts and readings your shift depends on, together
+              in one place.
             </p>
           </div>
           <Button
@@ -140,6 +144,21 @@ function DashboardLayoutContent({
     refetchInterval: documentActive ? 30000 : false,
     refetchIntervalInBackground: false,
   });
+  // Administrators see when someone who signed up with Onesa is waiting for
+  // approval. Onesa sign-up only exists on hosted workspaces.
+  const canApprove =
+    hostedWorkspace &&
+    !!user?.access?.canAdminister &&
+    !user?.access?.demoOnly;
+  const accounts = trpc.users.list.useQuery(undefined, {
+    enabled: canApprove,
+    staleTime: 30000,
+    refetchInterval: canApprove && documentActive ? 60000 : false,
+    refetchIntervalInBackground: false,
+  });
+  const waitingCount = canApprove
+    ? waitingForAccess(accounts.data).length
+    : 0;
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const isMobile = useIsMobile();
@@ -215,7 +234,7 @@ function DashboardLayoutContent({
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = `${pageTitle} | Smart Factory`;
+    document.title = `${pageTitle} | Onesa Factory`;
     return () => {
       document.title = previousTitle;
     };
@@ -312,31 +331,53 @@ function DashboardLayoutContent({
           </h2>
           <CollapsibleContent asChild>
             <ul className="space-y-1 pl-3 group-data-[collapsible=icon]:pl-0">
-              {items.map((item) => (
-                <SidebarMenuItem key={item.path}>
-                  <SidebarMenuButton
-                    asChild
-                    tooltip={item.label}
-                    className="h-10"
-                    isActive={isMenuItemActive(item.path)}
-                  >
-                    <Link
-                      href={item.path}
-                      aria-label={item.label}
-                      aria-current={
-                        isMenuItemActive(item.path) ? "page" : undefined
+              {items.map((item) => {
+                const badge =
+                  item.path === "/administration"
+                    ? waitingBadge(waitingCount)
+                    : null;
+                return (
+                  <SidebarMenuItem key={item.path}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={
+                        badge
+                          ? `${item.label}: ${waitingCount} waiting for access`
+                          : item.label
                       }
-                      onClick={selectDestination}
+                      className="h-10"
+                      isActive={isMenuItemActive(item.path)}
                     >
-                      <NavigationLabel
-                        icon={item.icon}
-                        label={item.label}
-                        collapsed={isCollapsed}
-                      />
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+                      <Link
+                        href={
+                          badge ? "/administration/users" : item.path
+                        }
+                        aria-label={
+                          badge
+                            ? `${item.label} ${badge} waiting for access`
+                            : item.label
+                        }
+                        aria-current={
+                          isMenuItemActive(item.path) ? "page" : undefined
+                        }
+                        onClick={selectDestination}
+                      >
+                        <NavigationLabel
+                          icon={item.icon}
+                          label={item.label}
+                          collapsed={isCollapsed}
+                        />
+                        {badge && " "}
+                        {badge && (
+                          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:top-0.5">
+                            {badge}
+                          </span>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </ul>
           </CollapsibleContent>
         </Collapsible>
@@ -380,13 +421,8 @@ function DashboardLayoutContent({
                 <PanelLeft className="h-4 w-4 text-sidebar-foreground" />
               </button>
               {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                    <Factory className="w-5 h-5 text-primary-foreground" />
-                  </div>
-                  <span className="font-semibold tracking-tight truncate text-sidebar-foreground">
-                    Smart Factory
-                  </span>
+                <div className="flex min-w-0 items-center">
+                  <OnesaLockup size="sm" />
                 </div>
               ) : null}
             </div>
@@ -428,10 +464,14 @@ function DashboardLayoutContent({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  aria-label="Open account menu"
+                  data-account-menu=""
                   className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-sidebar-accent transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Avatar className="h-9 w-9 border border-sidebar-border shrink-0">
+                  <span className="sr-only">Open account menu: </span>
+                  <Avatar
+                    aria-hidden="true"
+                    className="h-9 w-9 border border-sidebar-border shrink-0"
+                  >
                     <AvatarFallback className="text-xs font-medium bg-primary/20 text-primary">
                       {user?.name?.charAt(0).toUpperCase()}
                     </AvatarFallback>
@@ -447,11 +487,17 @@ function DashboardLayoutContent({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="dark w-48" data-theme-scope="fixed-dark">
-                {!user?.access?.demoOnly && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/account/password">Change password</Link>
-                  </DropdownMenuItem>
-                )}
+                {!user?.access?.demoOnly &&
+                  (hostedWorkspace ? (
+                    // Hosted passwords and security live in the Onesa account.
+                    <DropdownMenuItem asChild>
+                      <a href={portalSecurity}>Manage Onesa account</a>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <Link href="/account/password">Change password</Link>
+                    </DropdownMenuItem>
+                  ))}
                 <DropdownMenuItem
                   onClick={logout}
                   className="cursor-pointer text-destructive focus:text-destructive"

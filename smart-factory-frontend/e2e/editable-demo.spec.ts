@@ -14,7 +14,7 @@ const sessionIsolationTest = test.extend<{ separatePage: Page }>({
 async function ask(page: Page, text: string) {
   const count = await page.getByTestId("assistant-answer-content").count();
   await page
-    .getByRole("textbox", { name: "Ask the Smart Factory Assistant" })
+    .getByRole("textbox", { name: "Ask the Onesa Factory Assistant" })
     .fill(text);
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByTestId("assistant-answer-content")).toHaveCount(

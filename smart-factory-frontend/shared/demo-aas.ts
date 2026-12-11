@@ -733,7 +733,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
     semanticId: semantics(
       name,
       label,
-      `Smart Factory authored demonstration profile: ${label}. Application model, not a certified IDTA submodel template.`,
+      `Onesa Factory authored demonstration profile: ${label}. Application model, not a certified IDTA submodel template.`,
     ),
     administration: { version: String(input.aasVersion ?? 1), revision: "0" },
     submodelElements: elements,
@@ -820,7 +820,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
         [
           property(
             "Organisation",
-            "Smart Factory demonstration team",
+            "Onesa Factory demonstration team",
             "Demonstration organisation",
           ),
           property("Street", "Example Street 1", "Fictional street"),
@@ -863,7 +863,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       ),
       property(
         "SpecificationSource",
-        "Authored Smart Factory demonstration profile; no physical measurements or vendor datasheet used.",
+        "Authored Onesa Factory demonstration profile; no physical measurements or vendor datasheet used.",
         "Specification source",
       ),
       referenceElement(
@@ -1086,13 +1086,13 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       collection("MonitoringAdapter", "Demonstration monitoring adapter", [
         property(
           "SoftwareName",
-          "Smart Factory simulated asset adapter",
+          "Onesa Factory simulated asset adapter",
           "Software name",
         ),
         property("InstalledVersion", "1.0.0-demo", "Installed version"),
         property(
           "SoftwareProvider",
-          "Smart Factory demonstration",
+          "Onesa Factory demonstration",
           "Software provider",
         ),
         property(
@@ -1271,7 +1271,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       ),
       property(
         "TemplateConformance",
-        "Smart Factory application submodels; no IDTA template certification claimed",
+        "Onesa Factory application submodels; no IDTA template certification claimed",
         "Submodel profile",
       ),
       referenceElement(

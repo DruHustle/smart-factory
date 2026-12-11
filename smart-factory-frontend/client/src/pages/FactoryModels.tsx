@@ -19,7 +19,7 @@ const entries = [
     ...asset,
     revision: asset.models.compact.revision,
     provider: authoredAssets.some((item) => item.slug === asset.slug)
-      ? "Smart Factory"
+      ? "Onesa Factory"
       : "NVIDIA",
   })),
   ...referenceModels
@@ -29,7 +29,7 @@ const entries = [
     .map((model) => ({
       ...model,
       category: "Equipment",
-      provider: "Smart Factory",
+      provider: "Onesa Factory",
     })),
 ];
 
@@ -74,7 +74,7 @@ export default function FactoryModels() {
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="Factory models"
-        description="Industrial 3D asset library · NVIDIA OpenUSD references and Smart Factory equipment."
+        description="Industrial 3D asset library · NVIDIA OpenUSD references and Onesa Factory equipment."
         action={
           <Button asChild variant="outline">
             <Link href="/inventory">
@@ -100,7 +100,7 @@ export default function FactoryModels() {
         >
           <option value="all">All providers</option>
           <option>NVIDIA</option>
-          <option>Smart Factory</option>
+          <option>Onesa Factory</option>
         </select>
       </div>
       <div
@@ -180,7 +180,7 @@ export default function FactoryModels() {
           <Badge variant="outline">
             {industrial
               ? authored
-                ? "Smart Factory · MIT"
+                ? "Onesa Factory · MIT"
                 : "NVIDIA · CC BY 4.0"
               : "Illustrative reference"}
           </Badge>

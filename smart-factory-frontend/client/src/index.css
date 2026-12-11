@@ -957,3 +957,70 @@ html:has(.overview-floor) {
 [data-testid="expanded-factory-telemetry"] .overview-trend { display: block; }
 [data-testid="expanded-factory-telemetry"] .overview-trend-plot > [role="img"],
 [data-testid="expanded-factory-telemetry"] .overview-trend-plot > [role="link"] { height: clamp(16rem, 38vh, 28rem); }
+
+/* Onesa product lockup: [mark] onesa factory (brand standard 2026-12-11).
+   The product name is ~43% of the wordmark, on its baseline, in an accent tint
+   that keeps WCAG AA contrast: #b3400f on light surfaces (≥5.3:1), #fdba8c on
+   dark surfaces and the always-dark sidebar (≥9.9:1). */
+.onesa-lockup {
+  --onesa-lockup-size: 1.375rem;
+  --onesa-lockup-ink: var(--foreground);
+  --onesa-lockup-product: #b3400f;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  font-size: var(--onesa-lockup-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+.dark .onesa-lockup,
+.onesa-lockup.dark {
+  --onesa-lockup-product: #fdba8c;
+}
+.onesa-lockup--sm {
+  --onesa-lockup-size: 1.125rem;
+}
+.onesa-lockup--lg {
+  --onesa-lockup-size: 1.875rem;
+}
+.onesa-lockup__visual {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35em;
+}
+.onesa-lockup__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 0.24em;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.onesa-lockup__mark svg {
+  width: 0.7em;
+  height: 0.7em;
+}
+.onesa-lockup__text {
+  display: inline-flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.3em;
+}
+.onesa-lockup__wordmark {
+  color: var(--onesa-lockup-ink);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.onesa-lockup__product {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  color: var(--onesa-lockup-product);
+  font-size: max(0.43em, 0.625rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}

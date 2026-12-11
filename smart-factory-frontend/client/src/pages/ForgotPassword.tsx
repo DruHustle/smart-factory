@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Factory } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { userFacingApiError } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { hostedWorkspace, identityRecovery } from "@/lib/portal-account";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -24,29 +25,34 @@ export default function ForgotPassword() {
   });
   const emailDelivery = policy.data?.delivery === "email";
   const request = trpc.auth.requestPasswordReset.useMutation();
-  if (hostedWorkspace) return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold">Reset your password</h1>
-          <CardDescription>
-            Open the sign-in screen, then
-            choose Forgot password to reset your password securely.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button asChild className="w-full"><a href={identityRecovery}>Open sign-in</a></Button>
-          <Button asChild variant="outline" className="w-full"><Link href="/login">Back to sign in</Link></Button>
-        </CardContent>
-      </Card>
-    </main>
-  );
+  if (hostedWorkspace)
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <h1 className="text-2xl font-bold">Reset your password</h1>
+            <CardDescription>
+              Open the sign-in screen, then choose Forgot password to reset your
+              password securely.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Button asChild className="w-full">
+              <a href={identityRecovery}>Open sign-in</a>
+            </Button>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/login">Back to sign in</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-lg bg-primary">
-            <Factory className="size-7 text-primary-foreground" />
+          <div className="mb-2 flex justify-center">
+            <OnesaLockup size="lg" />
           </div>
           <h1 className="text-2xl font-bold">Forgot password?</h1>
           <CardDescription>

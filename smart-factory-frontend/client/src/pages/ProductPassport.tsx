@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { passportErrorMessage } from "@/lib/passport-errors";
 import { Link, useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
@@ -97,10 +98,7 @@ export default function ProductPassport() {
         <EmptyState
           error
           title="Passport unavailable"
-          description={
-            query.error?.message ??
-            "The link is invalid, unpublished or revoked."
-          }
+          description={passportErrorMessage(query.error)}
         />
       </main>
     );

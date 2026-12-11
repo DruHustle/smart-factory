@@ -7,12 +7,12 @@ const MAX_MODEL_BYTES = 20 * 1024 * 1024;
 export function modelDelivery(input: string, origin: string) {
   const url = new URL(input, origin);
   if (url.origin !== origin || url.username || url.password || url.hash)
-    throw new Error("Model must use authorized Smart Factory file delivery");
+    throw new Error("Model must use authorized Onesa Factory file delivery");
   const bundled = bundledModels.find((model) => url.pathname === model.url);
   if (bundled && !url.search) return { url, bundled };
   if (url.pathname.startsWith("/api/equipment/"))
     return { url, bundled: undefined };
-  throw new Error("Model must use authorized Smart Factory file delivery");
+  throw new Error("Model must use authorized Onesa Factory file delivery");
 }
 
 export async function verifyBundledModel(

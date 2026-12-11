@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
-import { CheckCircle2, Factory } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   passwordResetSnapshot,
   subscribePasswordResetLink,
 } from "@/lib/password-recovery-link";
+import { OnesaLockup } from "@/components/OnesaLockup";
 
 export default function ResetPassword() {
   const { token, revision } = useSyncExternalStore(
@@ -42,20 +43,22 @@ export default function ResetPassword() {
     <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-6">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-lg bg-primary">
-            {complete ? (
-              <CheckCircle2 className="size-7 text-primary-foreground" />
-            ) : (
-              <Factory className="size-7 text-primary-foreground" />
-            )}
+          <div className="mb-2 flex justify-center">
+            <OnesaLockup size="lg" />
           </div>
+          {complete && (
+            <CheckCircle2
+              aria-hidden="true"
+              className="mx-auto size-8 text-primary"
+            />
+          )}
           <h1 className="text-2xl font-bold">
             {complete ? "Password reset" : "Reset your password"}
           </h1>
           <CardDescription>
             {complete
               ? "Sign in with your new password."
-              : "Choose a new password for your Smart Factory account."}
+              : "Choose a new password for your Onesa Factory account."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">

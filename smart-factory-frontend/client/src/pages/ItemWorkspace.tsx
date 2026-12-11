@@ -19,6 +19,7 @@ import {
   SectionNav,
   EmptyState,
   StatusBadge,
+  SampleReported,
   SampleTime,
   CopyIdentifier,
 } from "@/components/workspace/Primitives";
@@ -248,7 +249,7 @@ export default function ItemWorkspace() {
         </Badge>
         <span>{i.route}</span>
         <span>
-          Sample reported: <SampleTime value={i.sampleAt} />
+          <SampleReported value={i.sampleAt} />
         </span>
         {i.lifecycle && (
           <span className="capitalize">Lifecycle: {i.lifecycle}</span>
@@ -475,8 +476,8 @@ function ItemOverview({
           <div>
             <dt className="text-muted-foreground">Telemetry</dt>
             <dd>
-              Sample reported <SampleTime value={i.sampleAt} /> · {i.quality}{" "}
-              quality
+              <SampleReported value={i.sampleAt} />
+              {i.sampleAt != null && <> · {i.quality} quality</>}
             </dd>
           </div>
         </dl>

@@ -892,8 +892,8 @@ test("engineers can change the shared factory timezone without commissioning shi
   const requests = await workspaceFixture(page);
   await page.goto("/#/");
   const panel = page.getByTestId("ot-operations");
-  await expect(page.locator(".workspace-page-header").getByRole("button", { name: "Change factory timezone, current UTC" })).toContainText("Timezone: UTC");
-  await page.getByRole("button", { name: "Change factory timezone, current UTC" }).click();
+  await expect(page.locator(".workspace-page-header").getByRole("button", { name: "Timezone: UTC, change factory timezone" })).toContainText("Timezone: UTC");
+  await page.getByRole("button", { name: "Timezone: UTC, change factory timezone" }).click();
   const dialog = page.getByRole("dialog", { name: "Factory timezone" });
   await expect(dialog).toContainText("changes shift boundaries");
   const field = dialog.getByLabel("Site timezone");
@@ -903,7 +903,7 @@ test("engineers can change the shared factory timezone without commissioning shi
   await field.fill("Europe/Berlin");
   await dialog.getByRole("button", { name: "Save timezone" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Change factory timezone, current Europe/Berlin" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Timezone: Europe/Berlin, change factory timezone" })).toBeVisible();
   await expect(panel).toContainText("Production boundary and shifts are not configured.");
   await openTelemetry(page);
   const chart = page.getByRole("region", { name: "Factory observations" });
@@ -938,10 +938,10 @@ test("engineers can change the shared factory timezone without commissioning shi
   await expect(timestamps.last()).toHaveText(expectedTimes[1]);
   await page.goto("/#/");
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.getByRole("button", { name: "Change factory timezone, current Europe/Berlin" }).click();
+  await page.getByRole("button", { name: "Timezone: Europe/Berlin, change factory timezone" }).click();
   await dialog.getByLabel("Site timezone").fill("America/Argentina/Buenos_Aires");
   await dialog.getByRole("button", { name: "Save timezone" }).click();
-  const longZone = page.getByRole("button", { name: "Change factory timezone, current America/Argentina/Buenos_Aires" });
+  const longZone = page.getByRole("button", { name: "Timezone: America/Argentina/Buenos_Aires, change factory timezone" });
   await expect(longZone).toBeVisible();
   const box = await longZone.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
@@ -1831,7 +1831,7 @@ for (const width of [320, 360, 375, 390, 430, 768, 1440]) {
       ).toHaveCount(0);
       const operations = page.getByTestId("ot-operations");
       const timezoneButton = page.getByRole("button", {
-        name: "Change factory timezone, current UTC",
+        name: "Timezone: UTC, change factory timezone",
       });
       const timezoneBox = await timezoneButton.boundingBox();
       expect(timezoneBox).toBeTruthy();

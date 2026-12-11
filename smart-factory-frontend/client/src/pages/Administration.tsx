@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { itemHref } from "@shared/inventory";
 import { toast } from "sonner";
 import { hostedWorkspace } from "@/lib/portal-account";
+import { roleLabel } from "@/lib/access";
 const UserAccess = lazy(() => import("./UserAccess")),
   OnesaIntegration = lazy(() => import("./OnesaIntegration")),
   NodeRedPackages = lazy(
@@ -38,8 +39,8 @@ export default function Administration() {
       <EmptyState
         title="Administration unavailable"
         description={hostedWorkspace
-          ? "Sign in with an approved Factory administrator account."
-          : "Use an individual engineering or administrator account on a private installation."}
+          ? `Administration is for Factory administrators. Your role is ${roleLabel(user?.role)}. Ask a Factory administrator if you need to manage people or integrations.`
+          : `Administration needs the Engineer role or higher. Your role is ${roleLabel(user?.role)}. Ask a Factory administrator if your work needs it.`}
       />
     );
   const sections = [
@@ -60,7 +61,16 @@ export default function Administration() {
         title="Administration"
         description="Connections, access and recorded workspace activity."
       />
-      {access.canAdminister && <p><a href="https://account.onesa.eu/admin?product=factory">Manage Onesa administrators</a></p>}
+      {access.canAdminister && (
+        <p>
+          <a
+            href="https://account.onesa.eu/admin?product=factory"
+            className="text-sm font-medium text-primary underline underline-offset-4 hover:no-underline"
+          >
+            Manage Onesa administrators
+          </a>
+        </p>
+      )}
       <SectionNav
         label="Administration sections"
         sections={sections}
@@ -140,7 +150,7 @@ function Integrations() {
                   <figcaption className="flex items-center gap-3 rounded-md border border-info/50 bg-card p-4">
                     <EquipmentSymbol className="size-9 text-info" />
                     <span className="text-sm font-medium">
-                      Smart Factory workspace
+                      Onesa Factory workspace
                       <span className="mt-1 block text-xs font-normal text-muted-foreground">
                         Saved integration routes · delivery health is verified
                         separately

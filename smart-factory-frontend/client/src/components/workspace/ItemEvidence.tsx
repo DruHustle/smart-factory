@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ObservationTrend, type TrendScope } from "./ObservationTrend";
 import { useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { EmptyState, SampleTime } from "./Primitives";
+import { EmptyState, SampleReported, SampleTime } from "./Primitives";
 import type { InventoryItem } from "@shared/inventory";
 import { useWorkspaceLocation } from "@/lib/hashLocation";
 import { metrics, type Metric } from "@shared/measurements";
@@ -146,7 +146,7 @@ export function ItemTelemetry({ item }: { item: InventoryItem }) {
               }}
             />
             <p className="text-xs text-muted-foreground">
-              Sample reported <SampleTime value={item.sampleAt} />
+              <SampleReported value={item.sampleAt} />
             </p>
           </section>
         )}
