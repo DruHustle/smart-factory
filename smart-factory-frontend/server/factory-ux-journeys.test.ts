@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "wouter";
 import { PendingAccess } from "@/components/PendingAccess";
 import FactoryWelcome from "@/pages/FactoryWelcome";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import NotFound, { AccessRequired } from "@/pages/NotFound";
 import { SampleReported } from "@/components/workspace/Primitives";
 import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
@@ -74,7 +75,16 @@ describe("people waiting for approval", () => {
 });
 
 describe("welcome page", () => {
-  const page = renderToStaticMarkup(createElement(FactoryWelcome));
+  const page = renderToStaticMarkup(
+    createElement(ThemeProvider, null, createElement(FactoryWelcome)),
+  );
+
+  it("leads with a real, labelled product screenshot", () => {
+    expect(page).toMatch(
+      /<img[^>]+src="\/images\/factory-overview-light\.webp"[^>]+alt="Onesa Factory overview of a demo plant/,
+    );
+    expect(text(page)).toContain("Demo workspace with simulated data");
+  });
 
   it("never labels a sign-in step as opening sample data", () => {
     expect(text(page)).not.toMatch(
@@ -93,7 +103,7 @@ describe("welcome page", () => {
   });
 
   it("sets expectations for approval and links the company's legal pages", () => {
-    expect(text(page)).toContain("How access works");
+    expect(text(page)).toContain("From sign-up to shop floor");
     expect(text(page)).toContain("Get approved");
     for (const href of [
       "https://onesa.eu/en/impressum",

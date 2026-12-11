@@ -13,7 +13,7 @@ test("hosted visitors explore Factory without making a session request", async (
   });
 
   await page.goto(hosted.href);
-  await expect(page.getByRole("heading", { name: "How access works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "From sign-up to shop floor" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
   await page.getByRole("link", { name: "View a sample product passport" }).click();
   await expect(page.getByText("Demo product passport · simulated information")).toBeVisible();
