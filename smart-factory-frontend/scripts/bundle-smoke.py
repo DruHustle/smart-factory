@@ -356,7 +356,7 @@ def packaged_password_recovery(administrator, previous_session, user_id):
             messages = json.loads(run(COMPOSE + ['exec', '-T', 'mail-capture', 'python3', '-c',
                 "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8025/messages',timeout=5).read().decode('utf-8'))"], True))
             matching = [message for message in messages if message.get('to') == [email]
-                and message.get('subject') == 'Reset your Smart Factory password']
+                and message.get('subject') == 'Reset your Onesa Factory password']
         except Exception:
             raise AssertionError('Private reset-email capture is unavailable.') from None
         if not matching: return False
