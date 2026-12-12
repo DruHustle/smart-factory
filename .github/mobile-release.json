@@ -4,9 +4,9 @@
   "mobilePath": "smart-factory-frontend/mobile",
   "framework": "expo",
   "appId": "eu.onesa.factory",
-  "scheme": "SmartFactory",
+  "scheme": "OnesaFactory",
   "xcodeKind": "workspace",
-  "xcodeContainer": "ios/SmartFactory.xcworkspace",
+  "xcodeContainer": "ios/OnesaFactory.xcworkspace",
   "generatedNative": true,
   "requiredChecks": [
     "Frontend type, unit and build checks",
