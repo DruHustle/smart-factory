@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { users, sessionRevocations, type User } from "../drizzle/schema";
 import { sharedDemoIdentity } from "../shared/access-policy";
+import { endUserPortalSessions } from "./portalIdentity";
 
 export class AccountAccessError extends Error {
   constructor(
@@ -62,7 +63,7 @@ export async function changeUserAccess(
   change: { role?: User["role"]; enabled?: boolean; expectedVersion?: number },
 ) {
   const db = await database();
-  return db.transaction(async (tx) => {
+  const updated = await db.transaction(async (tx) => {
     // All demotion/disable paths share one lock, preventing concurrent last-admin loss.
     await tx.execute(sql`select pg_advisory_xact_lock(2026102801)`);
     const [current] = await tx
@@ -137,6 +138,11 @@ export async function changeUserAccess(
       );
     return updated;
   });
+  // The version bump already ended the account's sessions. Its Onesa sessions
+  // also hold refresh tokens at Identity: revoke them now instead of leaving
+  // them until the account next signs in. Expiry sweeps any this misses.
+  await endUserPortalSessions(id).catch(() => undefined);
+  return updated;
 }
 
 export async function resetAccountCredential(

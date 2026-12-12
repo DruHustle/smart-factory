@@ -6,7 +6,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "./db";
 import type { User } from "../drizzle/schema";
@@ -237,12 +237,8 @@ export async function revokeRefreshToken(config: PortalConfig, token: string) {
     // Best effort: the token is no longer stored, so nobody can present it.
   }
 }
-/** Ends a Factory Onesa session and revokes its refresh token at Identity. */
-export async function endPortalSession(sessionId: string) {
-  const db = await portalDatabase();
-  const rows = await db.execute(
-    sql`DELETE FROM onesa_factory_sessions WHERE session_id=${sessionId}::uuid RETURNING encrypted_grant`,
-  );
+/** Revokes the refresh tokens that ended sessions held. Never throws. */
+async function revokeSessionGrants(rows: Iterable<Record<string, unknown>>) {
   let config;
   try {
     config = portalConfig();
@@ -259,6 +255,35 @@ export async function endPortalSession(sessionId: string) {
     }
     if (refresh) await revokeRefreshToken(config, refresh);
   }
+}
+async function endPortalSessions(where: SQL) {
+  const db = await portalDatabase();
+  await revokeSessionGrants(
+    await db.execute(
+      sql`DELETE FROM onesa_factory_sessions WHERE ${where} RETURNING encrypted_grant`,
+    ),
+  );
+}
+/** Ends a Factory Onesa session and revokes its refresh token at Identity. */
+export const endPortalSession = (sessionId: string) =>
+  endPortalSessions(sql`session_id=${sessionId}::uuid`);
+/**
+ * Ends every Onesa session of a local account. Any access change already
+ * invalidates them; this also revokes the refresh tokens they held, so none
+ * outlives its Factory session.
+ */
+export const endUserPortalSessions = (userId: number) =>
+  endPortalSessions(sql`user_id=${userId}`);
+/**
+ * Removes expired sessions in batches. Their refresh tokens stay valid at
+ * Identity after Factory's eight hours, so they are revoked in the background.
+ */
+export async function sweepExpiredPortalSessions() {
+  const db = await portalDatabase();
+  const rows = await db.execute(
+    sql`DELETE FROM onesa_factory_sessions WHERE session_id IN (SELECT session_id FROM onesa_factory_sessions WHERE expires_at<=now() ORDER BY expires_at LIMIT 50) RETURNING encrypted_grant`,
+  );
+  void revokeSessionGrants(rows);
 }
 async function renewSessionGrant(
   config: PortalConfig,
@@ -345,9 +370,11 @@ export async function verifyPortalSession(
     )
       throw new InactivePortalIdentity();
   } catch (error) {
+    // Identity refused or no longer vouches for this session: end it and
+    // revoke the refresh token it held.
     if (error instanceof InactivePortalIdentity)
-      await db.execute(
-        sql`DELETE FROM onesa_factory_sessions WHERE session_id=${sessionId}::uuid AND user_id=${user.id}`,
+      await endPortalSessions(
+        sql`session_id=${sessionId}::uuid AND user_id=${user.id}`,
       );
     throw error;
   }

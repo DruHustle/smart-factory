@@ -19,6 +19,7 @@ import {
   randomValue,
   renewableGrant,
   revokeRefreshToken,
+  sweepExpiredPortalSessions,
   safeReturnPath,
   sealGrant,
   FACTORY_SESSION_LIFETIME_MS,
@@ -213,9 +214,7 @@ export function installPortalIdentity(app: Express) {
       await db.execute(
         sql`DELETE FROM onesa_factory_transactions WHERE expires_at<=now()`,
       );
-      await db.execute(
-        sql`DELETE FROM onesa_factory_sessions WHERE expires_at<=now()`,
-      );
+      await sweepExpiredPortalSessions();
       await db.execute(sql`INSERT INTO onesa_factory_transactions(state_hash,browser_hash,verifier,return_to,link_user_id,link_version)
         VALUES(${digest(state)},${digest(browser)},${verifier},${safeReturnPath(input.data.returnTo)},${linkUserId},${linkVersion})`);
       res.cookie(cookieName, browser, { ...cookieOptions, maxAge: 300000 });

@@ -223,6 +223,10 @@ class SDKServer {
       (sharedDemoIdentity(user) && !demoAccountsEnabled()) ||
       (await sessionRevoked(session.sessionId))
     ) {
+      // The account changed (approval, role, disable, revoked sessions): its
+      // Onesa session ends too, so the refresh token it held is revoked now.
+      if (user && session.onesa)
+        await endPortalSession(session.sessionId).catch(() => undefined);
       throw ForbiddenError("Session is no longer active");
     }
     return {
