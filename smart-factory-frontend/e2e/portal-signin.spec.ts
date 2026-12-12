@@ -134,3 +134,25 @@ test("Identity registration opens the Factory workspace when verification return
   await page.goto(hosted.href);
   await expect(page).toHaveURL("https://identity.example.test/authorize");
 });
+
+test("Open Onesa Factory in Onesa Account signs straight in to the requested screen", async ({page,baseURL})=>{
+  await fixture(page);
+  const entry = new URL("/#/login?signin=onesa&returnTo="+encodeURIComponent("#/users"),baseURL);
+  entry.hostname = "factory.localhost";
+  let starts = 0;
+  await page.route("**/api/auth/onesa/start",route=>{
+    starts++;
+    expect(route.request().postDataJSON()).toEqual({returnTo:"#/users"});
+    return route.fulfill({json:{url:"https://identity.example.test/authorize"}});
+  });
+  await page.route("https://identity.example.test/authorize",route=>route.fulfill({contentType:"text/html",body:"<h1>Onesa sign-in</h1>"}));
+  await page.goto(entry.href);
+  await expect(page.getByRole("heading",{name:"Onesa sign-in"})).toBeVisible();
+  expect(starts).toBe(1);
+  // A refused sign-in comes back without the marker, so it never loops.
+  const refused = new URL("/#/login?onesa=denied&returnTo="+encodeURIComponent("#/users"),baseURL);
+  refused.hostname = "factory.localhost";
+  await page.goto(refused.href);
+  await expect(page.getByRole("button",{name:"Sign in",exact:true})).toBeVisible();
+  expect(starts).toBe(1);
+});

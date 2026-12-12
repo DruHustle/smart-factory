@@ -5,7 +5,7 @@
  * Uses tRPC authentication with demo account buttons.
  */
 
-import { hostedWorkspace, identityRegistration, rememberRegistration, resumeRegistration } from "@/lib/portal-account";
+import { hostedWorkspace, identityRegistration, launchFromAccount, rememberRegistration, resumeRegistration } from "@/lib/portal-account";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -99,7 +99,8 @@ export default function Login() {
     };
   }, []);
   useEffect(() => {
-    if (onesaEnabled && resumeRegistration()) void signInWithOnesa();
+    if (onesaEnabled && (resumeRegistration() || launchFromAccount()))
+      void signInWithOnesa();
   }, [onesaEnabled]);
 
   async function signInWithOnesa(link = false) {
