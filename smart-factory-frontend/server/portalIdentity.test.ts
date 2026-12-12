@@ -663,7 +663,48 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         sql`SELECT 1 FROM onesa_factory_sessions WHERE session_id=${refusedSession.sessionId}::uuid`,
       );
       expect(gone).toBeUndefined();
+      expect(revoked).toContain(live);
       refuse = false;
+
+      const sessionRow = async (sessionId?: string) =>
+        (
+          await db.execute(
+            sql`SELECT 1 FROM onesa_factory_sessions WHERE session_id=${sessionId}::uuid`,
+          )
+        )[0];
+      // An administrator changes the member's access (approval, role, disable or
+      // revoked sessions): Factory ends the Onesa session and revokes its token.
+      lifetime = 240;
+      cookie = await signIn();
+      const { session: changed } = await authenticate(cookie);
+      const held = live;
+      await changeUserAccess(local.id, { role: "operator" });
+      expect(revoked).toContain(held);
+      expect(await sessionRow(changed.sessionId)).toBeUndefined();
+      await expect(authenticate(cookie)).rejects.toThrow();
+
+      // Any other change to the account ends the session at its next request.
+      cookie = await signIn();
+      const { session: stale } = await authenticate(cookie);
+      const staleToken = live;
+      await db.execute(
+        sql`UPDATE users SET auth_version=auth_version+1 WHERE id=${local.id}`,
+      );
+      await expect(authenticate(cookie)).rejects.toThrow();
+      expect(revoked).toContain(staleToken);
+      expect(await sessionRow(stale.sessionId)).toBeUndefined();
+
+      // Sessions that simply expire are removed, and their tokens revoked, when
+      // the next sign-in starts.
+      cookie = await signIn();
+      const { session: expired } = await authenticate(cookie);
+      const expiredToken = live;
+      await db.execute(
+        sql`UPDATE onesa_factory_sessions SET expires_at=now()-interval '1 second' WHERE session_id=${expired.sessionId}::uuid`,
+      );
+      await request("/api/auth/onesa/start", "", { returnTo: "#/monitoring" });
+      expect(await sessionRow(expired.sessionId)).toBeUndefined();
+      await vi.waitFor(() => expect(revoked).toContain(expiredToken));
 
       // Identity administrators cannot renew without a fresh factor, so Factory
       // keeps their five-minute session and revokes the unused refresh token.
