@@ -2,6 +2,14 @@ import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from "jose";
 import { z } from "zod";
 
 const ns = "https://onesa.eu/claims/";
+// Auth0 names the UserInfo audience after the tenant's canonical domain
+// (https://<tenant>.<region>.auth0.com/userinfo) even when the token was issued
+// through the auth.onesa.eu custom domain. The pinned signing keys already prove
+// which tenant issued the token, so only the shape is checked here.
+const auth0UserInfoAudience =
+  /^https:\/\/[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)?\.auth0\.com\/userinfo$/;
+// Seconds of clock difference tolerated between Auth0 and this server.
+const clockSkew = 5;
 const signedProfile = z.object({
   sub: z.string().min(1),
   email_verified: z.literal(true),
@@ -77,7 +85,7 @@ export async function verifyManagedGrant(
   const now = Math.floor(Date.now() / 1000);
   const factor = access[ns + "mfa_time"];
   const mfaTime = typeof factor === "number" && Number.isSafeInteger(factor) &&
-    factor > 0 && factor <= now ? factor : 0;
+    factor > 0 && factor <= now + clockSkew ? factor : 0;
   const receivedRole = Array.isArray(roles) && roles.length === 1 ? roles[0] : undefined;
   // Identity now emits the canonical product role. Keep the local Factory ACL
   // vocabulary stable while accepting the transitional prior claim value.
@@ -90,7 +98,10 @@ export async function verifyManagedGrant(
     (access.azp !== undefined && access.azp !== client) ||
     (Array.isArray(access.aud) &&
       access.aud.some(
-        (a) => a !== managed.audience && a !== issuer + "userinfo",
+        (a) =>
+          a !== managed.audience &&
+          a !== issuer + "userinfo" &&
+          !auth0UserInfoAudience.test(a),
       )) ||
     !Array.isArray(products) ||
     products.length !== 1 ||
@@ -98,7 +109,7 @@ export async function verifyManagedGrant(
     (role !== "user" && (role !== "admin" || !mfaTime || now - mfaTime >= 300)) ||
     !Number.isSafeInteger(access.iat) ||
     !Number.isSafeInteger(access.exp) ||
-    access.iat! > now ||
+    access.iat! > now + clockSkew ||
     access.exp! <= access.iat! ||
     access.exp! - access.iat! > 300
   )
