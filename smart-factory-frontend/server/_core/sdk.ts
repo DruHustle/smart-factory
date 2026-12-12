@@ -12,12 +12,11 @@ import { sessionRevoked, revokeSession } from "../accountAccess";
 import { demoAccountsEnabled } from "../../shared/demo-accounts";
 import { sharedDemoIdentity } from "../../shared/access-policy";
 import {
+  endPortalSession,
   portalRequired,
   verifyPortalSession,
-  portalDatabase,
   type PortalUser,
 } from "../portalIdentity";
-import { sql } from "drizzle-orm";
 
 // Utility function
 const isNonEmptyString = (value: unknown): value is string =>
@@ -247,12 +246,7 @@ class SDKServer {
     const session = await this.verifySession(this.requestToken(req));
     if (!session?.sessionId || !session.expiresAt) return null;
     await revokeSession(session.sessionId, session.openId, session.expiresAt);
-    if (session.onesa)
-      await (
-        await portalDatabase()
-      ).execute(
-        sql`DELETE FROM onesa_factory_sessions WHERE session_id=${session.sessionId}::uuid`,
-      );
+    if (session.onesa) await endPortalSession(session.sessionId);
     return session.sessionId;
   }
 }
