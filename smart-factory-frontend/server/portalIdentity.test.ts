@@ -517,5 +517,164 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         ),
       ).toBe("https://identity.onesa.test/register?audience=user&product=factory&platform=web");
     });
+    it("keeps managed users signed in by renewing the five-minute token once per rotation, and ends it when Identity refuses", async () => {
+      const db = await portalDatabase();
+      await db.execute(sql`DELETE FROM login_rate_limits`);
+      const managedIssuer = "https://auth.onesa.test/";
+      const audience = "https://api.factory.onesa.eu";
+      const client = "factory-test-client";
+      const ns = "https://onesa.eu/claims/";
+      const { privateKey, publicKey } = await generateKeyPair("RS256");
+      const key = { ...(await exportJWK(publicKey)), kid: "factory-renewal", alg: "RS256" };
+      for (const [name, value] of Object.entries({
+        ONESA_IDENTITY_ISSUER: managedIssuer,
+        ONESA_IDENTITY_AUDIENCE: audience,
+        ONESA_IDENTITY_CLIENT_ID: client,
+        ONESA_IDENTITY_MAPPING_ISSUER: issuer,
+        ONESA_IDENTITY_ACCOUNT_ORIGIN: "https://identity.onesa.test",
+        ONESA_IDENTITY_PUBLIC_JWKS: JSON.stringify({ keys: [key] }),
+      }))
+        vi.stubEnv(name, value);
+      const stableId = randomUUID();
+      const local = await createUser({
+        openId: randomUUID(),
+        name: "Shift supervisor",
+        email: stableId + "@example.test",
+        role: "engineer",
+        loginMethod: "onesa",
+      });
+      await db.execute(
+        sql`INSERT INTO onesa_factory_links(issuer,subject,user_id,local_access_approved) VALUES(${issuer},${stableId}::uuid,${local.id},true)`,
+      );
+      let lifetime = 20, // Seconds: inside the renewal window, so the next request renews.
+        identityRole = "user",
+        mfaTime: number | undefined,
+        refuse = false,
+        nonce = "",
+        issued = 0,
+        live = "",
+        renewals: string[] = [],
+        reused = false;
+      const revoked: string[] = [];
+      const sign = (payload: Record<string, unknown>, target: string) => {
+        const now = Math.floor(Date.now() / 1000);
+        return new SignJWT(payload)
+          .setProtectedHeader({ alg: "RS256", kid: key.kid })
+          .setSubject("auth0|renewal-member")
+          .setAudience(target)
+          .setIssuer(managedIssuer)
+          .setIssuedAt(now)
+          .setExpirationTime(now + lifetime)
+          .sign(privateKey);
+      };
+      const tokens = async (withNonce: boolean) => {
+        live = "rotating-refresh-" + ++issued + "-" + randomUUID();
+        return Response.json({
+          token_type: "Bearer",
+          access_token: await sign(
+            {
+              [ns + "user_id"]: stableId,
+              [ns + "roles"]: [identityRole],
+              [ns + "mfa_time"]: mfaTime,
+              [ns + "products"]: ["factory"],
+            },
+            audience,
+          ),
+          id_token: await sign(
+            { ...(withNonce ? { nonce } : {}), email: stableId + "@example.test", email_verified: true },
+            client,
+          ),
+          refresh_token: live,
+        });
+      };
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL, options?: RequestInit) => {
+        const body = new URLSearchParams(String(options?.body ?? ""));
+        if (String(input) === managedIssuer + "oauth/revoke") {
+          expect(body.get("client_id")).toBe(client);
+          revoked.push(body.get("token")!);
+          return new Response(null, { status: 200 });
+        }
+        if (String(input) !== managedIssuer + "oauth/token") return actualFetch(input, options);
+        if (body.get("grant_type") === "authorization_code") return tokens(true);
+        expect(body.get("grant_type")).toBe("refresh_token");
+        const presented = body.get("refresh_token")!;
+        renewals.push(presented);
+        await new Promise((resolve) => setTimeout(resolve, 50)); // Let concurrent requests overlap.
+        if (presented !== live) reused = true; // Auth0 would revoke the whole family.
+        if (refuse || presented !== live)
+          return Response.json({ error: "access_denied" }, { status: 403 });
+        return tokens(false);
+      });
+      const signIn = async (renewable = true) => {
+        const start = await request("/api/auth/onesa/start", "", { returnTo: "#/monitoring" });
+        const url = new URL((await start.json()).url);
+        expect(url.searchParams.get("scope")).toBe("openid email profile offline_access");
+        nonce = url.searchParams.get("nonce")!;
+        const response = await request(
+          "/api/auth/onesa/callback?code=synthetic-code&state=" + url.searchParams.get("state"),
+          start.headers.getSetCookie()[0].split(";")[0],
+        );
+        expect(response.headers.get("location")).toBe(origin + "/#/monitoring");
+        const cookie = response.headers
+          .getSetCookie()
+          .find((value) => value.startsWith(COOKIE_NAME + "="))!;
+        const maxAge = Number(/Max-Age=(\d+)/i.exec(cookie)?.[1]);
+        if (renewable) expect(maxAge).toBeGreaterThan(7 * 3600);
+        else expect(maxAge).toBeLessThanOrEqual(lifetime);
+        return cookie.split(";")[0];
+      };
+      const sessionExpiry = async (cookie: string) => {
+        const { session } = await authenticate(cookie);
+        const [row] = await db.execute(
+          sql`SELECT extract(epoch FROM expires_at)::float AS expires FROM onesa_factory_sessions WHERE session_id=${session.sessionId}::uuid`,
+        );
+        return Number(row.expires) - Date.now() / 1000;
+      };
+
+      let cookie = await signIn();
+      const fromSignIn = live;
+      // Five requests arrive together as the token nears expiry: one renewal, all succeed.
+      const together = await Promise.all(Array.from({ length: 5 }, () => authenticate(cookie)));
+      expect(together.every(({ user }) => user.id === local.id && !user.onesaAccessPending)).toBe(true);
+      expect(renewals).toEqual([fromSignIn]);
+      // The next renewal presents the rotated token, not the one from sign-in.
+      const rotated = live;
+      lifetime = 240;
+      await authenticate(cookie);
+      expect(renewals).toEqual([fromSignIn, rotated]);
+      // A fresh four-minute token needs no renewal, and the session runs for eight hours.
+      expect(await sessionExpiry(cookie)).toBeGreaterThan(7.9 * 3600);
+      expect(renewals).toHaveLength(2);
+      expect(reused).toBe(false);
+
+      // Signing out revokes the current refresh token.
+      const current = live;
+      await sdk.revokeRequestSession({ headers: { cookie } } as express.Request);
+      expect(revoked).toEqual([current]);
+      await expect(authenticate(cookie)).rejects.toThrow();
+
+      // Identity refuses the renewal (account disabled or access revoked): the session ends.
+      lifetime = 20;
+      cookie = await signIn();
+      const { session: refusedSession } = await authenticate(cookie);
+      refuse = true;
+      await expect(authenticate(cookie)).rejects.toThrow();
+      const [gone] = await db.execute(
+        sql`SELECT 1 FROM onesa_factory_sessions WHERE session_id=${refusedSession.sessionId}::uuid`,
+      );
+      expect(gone).toBeUndefined();
+      refuse = false;
+
+      // Identity administrators cannot renew without a fresh factor, so Factory
+      // keeps their five-minute session and revokes the unused refresh token.
+      identityRole = "admin";
+      mfaTime = Math.floor(Date.now() / 1000);
+      lifetime = 240;
+      const before = renewals.length;
+      cookie = await signIn(false);
+      expect(revoked).toContain(live);
+      expect(await sessionExpiry(cookie)).toBeLessThanOrEqual(240);
+      expect(renewals).toHaveLength(before);
+    });
   },
 );

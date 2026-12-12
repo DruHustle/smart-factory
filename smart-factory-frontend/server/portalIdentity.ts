@@ -192,6 +192,123 @@ function openGrant(value: string) {
     cipher.final(),
   ]).toString("utf8");
 }
+// Managed Onesa access tokens live for five minutes. A signed-in user keeps
+// working because Factory renews the token server-side with the rotating
+// refresh token Auth0 issues for offline_access. Each renewal re-checks the
+// account with Identity; the Factory session still ends after eight hours.
+export const FACTORY_SESSION_LIFETIME_MS = 8 * 3600_000;
+const RENEW_BEFORE_EXPIRY_SECONDS = 30;
+const savedGrant = z.object({
+  token: z.string(),
+  role: z.enum(["user", "admin"]),
+  nativeClient: z.string().optional(),
+  refresh: z.string().min(20).max(4096).optional(),
+  exp: z.number().int().optional(),
+});
+const refreshedTokens = z.object({
+  token_type: z.string().regex(/^bearer$/i),
+  access_token: z.string().min(20).max(12000),
+  id_token: z.string().min(20).max(12000),
+  refresh_token: z.string().min(20).max(4096).optional(),
+});
+const readGrant = (sealed: string) =>
+  savedGrant.parse(JSON.parse(openGrant(sealed)));
+/** Only ordinary users renew: Identity refuses to renew administrator tokens
+ * without a fresh factor, and Factory requires one for local administrators. */
+export const renewableGrant = (
+  refresh: string | undefined,
+  identityRole: "user" | "admin",
+  localRole: string,
+) => (refresh && identityRole === "user" && localRole !== "admin" ? refresh : undefined);
+export async function revokeRefreshToken(config: PortalConfig, token: string) {
+  try {
+    await fetch(config.issuer + "oauth/revoke", {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: config.client,
+        client_secret: config.secret,
+        token,
+      }),
+    });
+  } catch {
+    // Best effort: the token is no longer stored, so nobody can present it.
+  }
+}
+/** Ends a Factory Onesa session and revokes its refresh token at Identity. */
+export async function endPortalSession(sessionId: string) {
+  const db = await portalDatabase();
+  const rows = await db.execute(
+    sql`DELETE FROM onesa_factory_sessions WHERE session_id=${sessionId}::uuid RETURNING encrypted_grant`,
+  );
+  let config;
+  try {
+    config = portalConfig();
+  } catch {
+    return;
+  }
+  if (!config?.managed) return;
+  for (const row of rows) {
+    let refresh;
+    try {
+      refresh = readGrant(String(row.encrypted_grant)).refresh;
+    } catch {
+      continue;
+    }
+    if (refresh) await revokeRefreshToken(config, refresh);
+  }
+}
+async function renewSessionGrant(
+  config: PortalConfig,
+  sessionId: string,
+  userId: number,
+  seen: string,
+) {
+  const db = await portalDatabase();
+  return db.transaction(async (tx) => {
+    // Auth0 rotates refresh tokens with no reuse leeway: presenting an old one
+    // revokes the whole family. The row lock lets exactly one request renew.
+    const [row] = await tx.execute(
+      sql`SELECT encrypted_grant FROM onesa_factory_sessions WHERE session_id=${sessionId}::uuid AND user_id=${userId} AND expires_at>now() FOR UPDATE`,
+    );
+    if (!row) throw new InactivePortalIdentity();
+    const current = String(row.encrypted_grant);
+    if (current !== seen) return current; // Another request renewed it first.
+    const saved = readGrant(current);
+    if (!saved.refresh || saved.nativeClient) throw new InactivePortalIdentity();
+    const tokens = refreshedTokens.parse(
+      await issuerPost(
+        config,
+        "/token",
+        new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: saved.refresh,
+        }),
+      ),
+    );
+    const token = JSON.stringify({
+      access_token: tokens.access_token,
+      id_token: tokens.id_token,
+    });
+    const claim = await livePortalIdentity(config, token);
+    if (claim.onesa_product_roles.factory !== "user")
+      throw new InactivePortalIdentity();
+    const next = sealGrant(
+      JSON.stringify({
+        token,
+        role: claim.onesa_product_roles.factory,
+        refresh: tokens.refresh_token ?? saved.refresh,
+        exp: claim.exp,
+      }),
+    );
+    await tx.execute(
+      sql`UPDATE onesa_factory_sessions SET encrypted_grant=${next} WHERE session_id=${sessionId}::uuid`,
+    );
+    return next;
+  });
+}
 export async function verifyPortalSession(
   user: User,
   sessionId: string,
@@ -203,11 +320,19 @@ export async function verifyPortalSession(
     await db.execute(sql`SELECT l.issuer,l.subject,l.local_access_approved,s.encrypted_grant FROM onesa_factory_sessions s
     JOIN onesa_factory_links l ON l.user_id=s.user_id WHERE s.session_id=${sessionId}::uuid AND s.user_id=${user.id} AND s.expires_at>now()`);
   if (!row) throw new InactivePortalIdentity();
-  let claim;
+  let claim,
+    grant = String(row.encrypted_grant);
   try {
-    const saved = z
-      .object({ token: z.string(), role: z.enum(["user", "admin"]), nativeClient: z.string().optional() })
-      .parse(JSON.parse(openGrant(String(row.encrypted_grant))));
+    let saved = readGrant(grant);
+    if (
+      config.managed &&
+      saved.refresh &&
+      !saved.nativeClient &&
+      (saved.exp ?? 0) - Math.floor(Date.now() / 1000) <= RENEW_BEFORE_EXPIRY_SECONDS
+    ) {
+      grant = await renewSessionGrant(config, sessionId, user.id, grant);
+      saved = readGrant(grant);
+    }
     if (saved.nativeClient && (!config.managed || nativeClient(config.client) !== saved.nativeClient))
       throw new InactivePortalIdentity();
     claim = await livePortalIdentity(saved.nativeClient ? {...config, client: saved.nativeClient} : config, saved.token);
@@ -226,12 +351,13 @@ export async function verifyPortalSession(
       );
     throw error;
   }
-  // Introspection is an external await. Logout and local role/account changes
-  // during that wait must still invalidate this in-flight request.
+  // Introspection and renewal are external awaits. Logout and local role/account
+  // changes during that wait must still invalidate this in-flight request. The
+  // grant itself may legitimately differ: a concurrent request can renew it.
   const [current] =
     await db.execute(sql`SELECT 1 FROM onesa_factory_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.session_id=${sessionId}::uuid AND s.user_id=${user.id} AND s.expires_at>now()
-      AND s.encrypted_grant=${row.encrypted_grant} AND u.auth_version=${user.authVersion} AND u.disabled_at IS NULL`);
+      AND u.auth_version=${user.authVersion} AND u.disabled_at IS NULL`);
   if (!current) throw new InactivePortalIdentity();
   if (
     config.managed &&

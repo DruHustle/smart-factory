@@ -17,8 +17,11 @@ import {
   portalConfig,
   portalDatabase,
   randomValue,
+  renewableGrant,
+  revokeRefreshToken,
   safeReturnPath,
   sealGrant,
+  FACTORY_SESSION_LIFETIME_MS,
 } from "./portalIdentity";
 
 import { exchangeNativeCode, nativeClient, nativeRedirect, nativeRequest } from "./nativeAuthorization";
@@ -228,7 +231,8 @@ export function installPortalIdentity(app: Express) {
       });
       if (config.managed) {
         params.set("audience", config.managed.audience);
-        params.set("scope", "openid email profile");
+        // offline_access lets Factory renew the five-minute access token.
+        params.set("scope", "openid email profile offline_access");
         if (stepUp) {
           params.set("prompt", "login");
           params.set("max_age", "0");
@@ -279,6 +283,7 @@ export function installPortalIdentity(app: Express) {
     const browser = parse(req.headers.cookie || "")[cookieName];
     if (!query.success || !browser || !/^[A-Za-z0-9_-]{43}$/.test(browser))
       return retry("restart");
+    let unusedRefresh: string | undefined; // Revoked unless the session keeps it.
     try {
       const db = await portalDatabase();
       const [txn] = await db.execute(
@@ -295,6 +300,7 @@ export function installPortalIdentity(app: Express) {
             .min(20)
             .max(config.managed ? 12000 : 4096),
           id_token: z.string().max(12000).optional(),
+          refresh_token: z.string().min(20).max(4096).optional(),
           token_type: z.string().regex(/^bearer$/i),
         })
         .parse(
@@ -309,6 +315,7 @@ export function installPortalIdentity(app: Express) {
             }),
           ),
         );
+      unusedRefresh = exchange.refresh_token;
       const token = config.managed
         ? JSON.stringify({
             access_token: exchange.access_token,
@@ -374,13 +381,20 @@ export function installPortalIdentity(app: Express) {
         if (!user || user.disabledAt) throw new InactivePortalIdentity();
         checkAdmin(user.role);
         const sessionId = randomUUID();
+        const refresh = config.managed
+          ? renewableGrant(exchange.refresh_token, claim.onesa_product_roles.factory, user.role)
+          : undefined;
+        const expires = refresh
+          ? Date.now() + FACTORY_SESSION_LIFETIME_MS
+          : Math.min(Date.now() + FACTORY_SESSION_LIFETIME_MS, claim.exp * 1000);
         await tx.execute(
-          sql`INSERT INTO onesa_factory_sessions(session_id,user_id,encrypted_grant,expires_at) VALUES(${sessionId}::uuid,${user.id},${sealGrant(JSON.stringify({ token, role: claim.onesa_product_roles.factory }))},to_timestamp(${claim.exp}))`,
+          sql`INSERT INTO onesa_factory_sessions(session_id,user_id,encrypted_grant,expires_at) VALUES(${sessionId}::uuid,${user.id},${sealGrant(JSON.stringify({ token, role: claim.onesa_product_roles.factory, ...(refresh ? { refresh, exp: claim.exp } : {}) }))},to_timestamp(${expires / 1000}))`,
         );
-        return { user, sessionId };
+        return { user, sessionId, refresh, expires };
       });
+      if (result?.refresh) unusedRefresh = undefined;
       if (!result) return retry("link");
-      const lifetime = Math.min(8 * 3600_000, claim.exp * 1000 - Date.now());
+      const lifetime = result.expires - Date.now();
       res.cookie(
         COOKIE_NAME,
         await sdk.createSessionToken(result.user, {
@@ -402,6 +416,9 @@ export function installPortalIdentity(app: Express) {
             ? "denied"
             : "unavailable",
       );
+    } finally {
+      // Runs after the redirect is sent, so sign-in never waits on it.
+      if (unusedRefresh) await revokeRefreshToken(config, unusedRefresh);
     }
   });
 }
