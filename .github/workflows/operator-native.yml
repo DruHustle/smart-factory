@@ -2,14 +2,19 @@ name: Installed operator clients
 on:
   workflow_dispatch:
   push:
-    branches: [release/native-operator-20261114]
-    paths: ['smart-factory-frontend/mobile/**', '.github/workflows/operator-native.yml']
+    branches: [main, release/native-operator-20261114]
+    paths:
+      - 'smart-factory-frontend/mobile/**'
+      - '.github/workflows/operator-native.yml'
+      - '.github/workflows/mobile-internal-release.yml'
+      - '.github/mobile-release.json'
+      - 'scripts/mobile_release/**'
   pull_request:
     paths: ['smart-factory-frontend/mobile/**', '.github/workflows/operator-native.yml']
 permissions:
   contents: read
 concurrency:
-  group: operator-mobile-${{ github.head_ref || github.ref_name }}
+  group: operator-mobile-${{ github.ref }}
   cancel-in-progress: true
 env:
   CI: '1'

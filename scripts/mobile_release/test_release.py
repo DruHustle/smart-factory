@@ -19,6 +19,45 @@ class ReleaseContractTests(unittest.TestCase):
         self.config = {"appId": "eu.onesa.fixture", "framework": "expo", "mobilePath": "mobile", "scheme": "Fixture"}
         self.record = {"appId": "eu.onesa.fixture", "version": "1.2.3", "buildNumber": "17"}
 
+    def test_manual_validation_avoids_signing_and_keeps_both_platforms(self):
+        release_file = (release.ROOT / ".github/workflows/mobile-internal-release.yml").read_text()
+        header, jobs = release_file.split("\njobs:\n", 1)
+        self.assertIn("options: [validate, both, android, ios]\n        default: validate", header)
+        quality, protected = jobs.split("\n  android:\n", 1)
+        self.assertNotIn("secrets.", quality)
+        self.assertNotIn("environment:", quality)
+        self.assertIn("inputs.platform != 'validate'", quality)
+        self.assertIn("for platform in ios android; do", quality)
+        for name, job in zip(("android", "ios"), protected.split("\n  ios:\n", 1), strict=True):
+            condition = next(line for line in job.splitlines() if line.startswith("    if: "))
+            self.assertIn("github.event_name == 'workflow_dispatch'", condition)
+            self.assertIn("github.ref == 'refs/heads/main'", condition)
+            self.assertTrue(condition.endswith(f"&& (inputs.platform == 'both' || inputs.platform == '{name}')"))
+            self.assertIn("needs: qualify", job)
+            self.assertIn("environment: mobile-internal", job)
+
+    def test_installed_clients_can_qualify_the_release_on_main(self):
+        workflow = (release.ROOT / ".github/workflows/operator-native.yml").read_text()
+        triggers, jobs = workflow.split("\njobs:\n", 1)
+        push = triggers.split("  push:\n", 1)[1].split("  pull_request:", 1)[0]
+        self.assertIn("branches: [main,", push)
+        self.assertIn("smart-factory-frontend/mobile/**", push)
+        self.assertIn("scripts/mobile_release/**", push)
+        for platform in ("android", "ios"):
+            self.assertIn(f"  {platform}:\n", jobs)
+            self.assertIn(platform, release.load_config()["requiredChecks"])
+
+    def test_unsigned_bundle_is_configured_before_gradle_locks_the_dsl(self):
+        script = (release.ROOT / "scripts/mobile_release/build.sh").read_text()
+        hook = script.split("<<'GRADLE'\n", 1)[1].split("\nGRADLE", 1)[0]
+        configure, verify = hook.split("gradle.projectsEvaluated", 1)
+        self.assertIn("if (gradle.parent == null)", configure)
+        self.assertIn("withPlugin('com.android.application')", configure)
+        self.assertIn("getByName('androidComponents').finalizeDsl", configure)
+        self.assertIn("dsl.buildTypes.getByName('release').signingConfig = null", configure)
+        self.assertNotIn("signingConfig", verify)
+        self.assertIn("throw new GradleException", verify)
+
     def test_missing_inputs_report_names_without_values(self):
         with self.assertRaises(ValueError) as caught:
             release.preflight("android", {"ANDROID_PLAY_UPLOAD_STORE_PASSWORD": "synthetic-secret-value"})

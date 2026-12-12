@@ -16,18 +16,18 @@ on:
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact reviewed current-main commit (40 lowercase hex characters)
+        description: Exact reviewed main SHA for signing. Leave blank for validation.
         type: string
-        required: true
+        required: false
       build_number:
-        description: Explicit unused positive store build counter; marketing version stays in source
+        description: Unused positive build number for signing. Leave blank for validation.
         type: string
-        required: true
+        required: false
       platform:
-        description: Internal destination
+        description: Validate both apps without signing or choose a protected release destination
         type: choice
-        options: [both, android, ios]
-        default: both
+        options: [validate, both, android, ios]
+        default: validate
         required: true
       play_console_reviewed:
         description: Play Console checked for this dispatch; no unrelated ready-for-review changes or concurrent writers
@@ -38,8 +38,9 @@ permissions:
   contents: read
   checks: read
 concurrency:
-  group: mobile-internal-${{ github.repository }}
-  cancel-in-progress: false
+  # A validation run must never cancel or displace a pending store release.
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.platform != 'validate' && format('mobile-internal-{0}', github.repository) || format('mobile-internal-check-{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'validate' }}
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'
@@ -70,7 +71,7 @@ jobs:
         with:
           node-version: '24.22.1'
       - name: Verify reviewed dispatch source
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.platform != 'validate'
         env:
           RELEASE_SOURCE_SHA: ${{ inputs.source_sha }}
           RELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
@@ -78,6 +79,16 @@ jobs:
         run: python3 scripts/mobile_release/release.py source --source-sha "$RELEASE_SOURCE_SHA" --build-number "$RELEASE_BUILD_NUMBER"
       - name: Test native source and credential-free release failures
         run: bash scripts/mobile_release/build.sh quality
+      - name: Validate iOS and Android exports without signing
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.platform == 'validate')
+        working-directory: smart-factory-frontend/mobile
+        run: |
+          set -euo pipefail
+          for platform in ios android; do
+            target="$RUNNER_TEMP/mobile-validation/$platform"
+            npx --no-install expo export --platform "$platform" --max-workers 2 --output-dir "$target"
+            test -s "$target/metadata.json"
+          done
 
   android:
     name: Sign and publish Google Play internal bundle
