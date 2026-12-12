@@ -6,17 +6,16 @@ source and release-contract checks. Publication is an explicit `workflow_dispatc
 on **current main**, with the exact reviewed `source_sha`, a deliberately chosen
 unused positive `build_number`, and `android`, `ios`, `both` or `android-console`.
 
-For `android` or `both`, an authorized operator must inspect this app's Google
-Play Console Publishing overview immediately before dispatch. Confirm there are
+For `android`, `android-console` or `both`, an authorized operator must inspect
+this app's Google Play Console Publishing overview before dispatch. Confirm there are
 no unrelated changes ready to send for review and no concurrent Console/API writer.
 Set `play_console_reviewed=true` only after that fresh observation. The input
-defaults to false on every dispatch; an unset or false value stops Android/both
-before build or signing work. This is an operational check that an already
-authorized operator or assistant can perform, not a request for new permission.
+defaults to false. An unset or false value stops Android runs before the
+build or signing work begins.
 If the Console state cannot be checked, leave the input false and do not dispatch
 Android. An iOS-only release does not require this Google Play observation.
 
-Android/both releases also require `GITHUB_RUN_ATTEMPT=1`. GitHub's **Re-run jobs**
+Android releases also require `GITHUB_RUN_ATTEMPT=1`. GitHub's **Re-run jobs**
 reuses old inputs, so it cannot supply a fresh Console observation. The early
 workflow gate and uploader both reject missing, malformed or later attempts.
 Inspect any previous provider outcome first, then make a new dispatch after
@@ -53,7 +52,9 @@ Store builds use the permanent identifier `eu.onesa.factory` on both platforms: 
 iOS bundle ID and the Android `applicationId`. A store identifier cannot change
 after its first upload. Create the App Store Connect record and the Google Play app
 for `eu.onesa.factory`, both named **Onesa Factory**, which matches the on-device
-display name and the app's header.
+display name and the app's header. Expo generates the Xcode workspace, scheme
+and product from that name as `OnesaFactory`. The app ID and URL scheme stay
+`eu.onesa.factory`.
 
 See `.github/mobile-release.json` for this product's package, Xcode target and app ID.
 A mismatched package, version, signing certificate, Apple team or provisioning
