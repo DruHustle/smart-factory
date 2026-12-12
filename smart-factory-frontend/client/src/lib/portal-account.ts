@@ -26,6 +26,20 @@ export function rememberRegistration() {
   safeSessionStorage.setItem(registrationKey, route);
 }
 
+/** "Open Onesa Factory" in Onesa Account links to #/login?signin=onesa (with
+ * an optional returnTo). The person is already signed in to Onesa, so Factory
+ * starts its sign-in without a second click. The marker is removed first, so a
+ * refused sign-in returns to the normal sign-in screen instead of looping. */
+export function launchFromAccount() {
+  const [route, search = ""] = window.location.hash.split("?");
+  if (route !== "#/login") return false;
+  const query = new URLSearchParams(search);
+  if (query.get("signin") !== "onesa") return false;
+  const destination = safeReturnPath(query.get("returnTo"));
+  history.replaceState(null, "", "#/login?returnTo=" + encodeURIComponent(destination));
+  return true;
+}
+
 export function resumeRegistration() {
   if (window.location.hash !== "#/login?registration=complete") return false;
   const route = safeReturnPath(safeSessionStorage.getItem(registrationKey));
