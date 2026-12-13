@@ -633,25 +633,37 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
       let cookie = await signIn();
       const fromSignIn = live;
-      // Five requests arrive together as the token nears expiry: one renewal, all succeed.
+      // Only the sign-in token starts inside the 30-second renewal window.
+      // Even a request that reads the row after the first rotation must see
+      // a fresh token, not a second token that already needs renewal.
+      lifetime = 240;
       const together = await Promise.all(Array.from({ length: 5 }, () => authenticate(cookie)));
       expect(together.every(({ user }) => user.id === local.id && !user.onesaAccessPending)).toBe(true);
       expect(renewals).toEqual([fromSignIn]);
-      // The next renewal presents the rotated token, not the one from sign-in.
       const rotated = live;
-      lifetime = 240;
-      await authenticate(cookie);
-      expect(renewals).toEqual([fromSignIn, rotated]);
-      // A fresh four-minute token needs no renewal, and the session runs for eight hours.
-      expect(await sessionExpiry(cookie)).toBeGreaterThan(7.9 * 3600);
-      expect(renewals).toHaveLength(2);
-      expect(reused).toBe(false);
+      await authenticate(cookie); // Deterministically exercise the late reader too.
+      expect(renewals).toEqual([fromSignIn]);
 
-      // Signing out revokes the current refresh token.
-      const current = live;
-      await sdk.revokeRequestSession({ headers: { cookie } } as express.Request);
-      expect(revoked).toEqual([current]);
-      await expect(authenticate(cookie)).rejects.toThrow();
+      // Move only the application clock into the next renewal window. Keep
+      // the issuer delay and PostgreSQL transactions on real timers.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(Date.now() + 220_000);
+        await authenticate(cookie);
+        expect(renewals).toEqual([fromSignIn, rotated]);
+        // A fresh four-minute token needs no renewal, and the session runs for eight hours.
+        expect(await sessionExpiry(cookie)).toBeGreaterThan(7.9 * 3600);
+        expect(renewals).toHaveLength(2);
+        expect(reused).toBe(false);
+
+        // Signing out revokes the current refresh token.
+        const current = live;
+        await sdk.revokeRequestSession({ headers: { cookie } } as express.Request);
+        expect(revoked).toEqual([current]);
+        await expect(authenticate(cookie)).rejects.toThrow();
+      } finally {
+        vi.useRealTimers();
+      }
 
       // Identity refuses the renewal (account disabled or access revoked): the session ends.
       lifetime = 20;
