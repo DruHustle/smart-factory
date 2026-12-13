@@ -7,11 +7,11 @@
     "icon": "./assets/icon.png",
     "orientation": "default",
     "ios": {
-      "bundleIdentifier": "eu.onesa.factory",
+      "bundleIdentifier": "onesa.factory",
       "supportsTablet": true
     },
     "android": {
-      "package": "eu.onesa.factory"
+      "package": "onesa.factory"
     },
     "plugins": [
       "expo-secure-store",

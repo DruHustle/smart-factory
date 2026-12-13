@@ -15,7 +15,10 @@ test("Expo generates the same Factory project for installation and signing", () 
   assert.equal(release.xcodeContainer, `ios/${scheme}.xcworkspace`);
   assert.ok(workflow.includes(`-workspace ${release.xcodeContainer} -scheme ${scheme} `));
   assert.ok(workflow.includes(`Release-iphonesimulator/${scheme}.app`));
-  for (const id of [release.appId, app.android.package, app.ios.bundleIdentifier, app.scheme]) {
-    assert.equal(id, "eu.onesa.factory");
+  for (const id of [release.appId, app.android.package, app.ios.bundleIdentifier]) {
+    assert.equal(id, "onesa.factory");
   }
+  assert.equal(app.scheme, "eu.onesa.factory");
+  assert.ok(workflow.includes(`adb shell am start -W -n ${release.appId}/.MainActivity`));
+  assert.ok(workflow.includes(`xcrun simctl launch "$phone" ${release.appId}`));
 });

@@ -49,6 +49,20 @@ class ReleaseContractTests(unittest.TestCase):
             self.assertIn(f"  {platform}:\n", jobs)
             self.assertIn(platform, release.load_config()["requiredChecks"])
 
+    def test_store_identity_and_package_segments(self):
+        config = release.load_config()
+        self.assertEqual(config["appId"], "onesa.factory")
+        release.source_version(config)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / ".github/mobile-release.json"
+            manifest.parent.mkdir()
+            for invalid in ("onesa", "onesa.", ".app", "onesa..app", "onesa.4app", "onesa.bad-id"):
+                with self.subTest(app_id=invalid):
+                    manifest.write_text(json.dumps({**config, "appId": invalid}))
+                    with self.assertRaisesRegex(ValueError, "Invalid existing app ID"):
+                        release.load_config(root)
+
     def test_unsigned_bundle_is_configured_before_gradle_locks_the_dsl(self):
         script = (release.ROOT / "scripts/mobile_release/build.sh").read_text()
         hook = script.split("<<'GRADLE'\n", 1)[1].split("\nGRADLE", 1)[0]

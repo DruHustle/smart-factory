@@ -63,13 +63,12 @@ the artifact digest; the previous unconditional dirty-tree exception is absent.
 
 ## Store identity
 
-Store builds use the permanent identifier `eu.onesa.factory` on both platforms: the
-iOS bundle ID and the Android `applicationId`. A store identifier cannot change
-after its first upload. Create the App Store Connect record and the Google Play app
-for `eu.onesa.factory`, both named **Onesa Factory**, which matches the on-device
-display name and the app's header. Expo generates the Xcode workspace, scheme
-and product from that name as `OnesaFactory`. The app ID and URL scheme stay
-`eu.onesa.factory`.
+Use **Onesa Factory** with `onesa.factory` as the iOS bundle ID and Android
+application ID. Expo generates the `OnesaFactory` Xcode workspace and scheme.
+Keep the existing `eu.onesa.factory://signin/callback` URL for the enrolled
+identity client and existing record links. Before distribution, confirm
+that both store records, app-specific permissions and the Apple provisioning
+profile match `onesa.factory`. Preserve any previous drafts separately.
 
 See `.github/mobile-release.json` for this product's package, Xcode target and app ID.
 A mismatched package, version, signing certificate, Apple team or provisioning

@@ -3,7 +3,7 @@
   "repository": "DruHustle/smart-factory",
   "mobilePath": "smart-factory-frontend/mobile",
   "framework": "expo",
-  "appId": "eu.onesa.factory",
+  "appId": "onesa.factory",
   "scheme": "OnesaFactory",
   "xcodeKind": "workspace",
   "xcodeContainer": "ios/OnesaFactory.xcworkspace",
