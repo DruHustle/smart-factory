@@ -218,6 +218,32 @@ def require_altool_key_path(streams):
             "Installed altool does not advertise explicit API key-path support in either help stream")
 
 
+def ensure_group_build(token, build_id, *, call=request):
+    """Check automatic assignment before writing and confirm the exact relationship."""
+    path = APPLE + "/v1/betaGroups/" + os.environ["APP_STORE_CONNECT_INTERNAL_GROUP_ID"] + "/relationships/builds"
+    require(bool(build_id), "Apple build ID missing")
+
+    def assigned():
+        result = call("GET", path + "?limit=200", token)
+        rows = result.get("data")
+        require(isinstance(rows, list), "Invalid group membership response")
+        if any(row.get("type") == "builds" and row.get("id") == build_id for row in rows):
+            return True
+        require(not (result.get("links") or {}).get("next"), "Incomplete membership list; inspect TestFlight")
+        return False
+
+    if assigned():
+        return
+    try:
+        call("POST", path, token, {"data": [{"type": "builds", "id": build_id}]})
+    except ValueError:
+        # A race with automatic assignment is safe only with positive readback.
+        if not assigned():
+            raise
+        return
+    require(assigned(), "Group assignment unconfirmed; inspect this build without uploading again")
+
+
 def upload_apple(record, artifact, private):
     token, key = apple_token(private)
     verify_apple_destination(record, token)
@@ -248,8 +274,7 @@ def upload_apple(record, artifact, private):
             if state == "VALID":
                 require(build["attributes"].get("expired") is False, "Apple build is expired")
                 verify_apple_destination(record, token)
-                request("POST", APPLE + "/v1/betaGroups/" + os.environ["APP_STORE_CONNECT_INTERNAL_GROUP_ID"] + "/relationships/builds",
-                        token, {"data": [{"type": "builds", "id": build["id"]}]})
+                ensure_group_build(token, build["id"])
                 return {"distribution": "internal-testflight-assigned", "buildId": build["id"],
                         "appStoreConnectAppId": os.environ["APP_STORE_CONNECT_APP_ID"],
                         "internalGroupId": os.environ["APP_STORE_CONNECT_INTERNAL_GROUP_ID"]}

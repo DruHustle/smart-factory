@@ -19,6 +19,43 @@ import source_guard
 import upload
 
 
+class GroupAssignmentTests(unittest.TestCase):
+    def verify(self, responses, methods, *, fails=False):
+        from unittest.mock import Mock
+        call = Mock(side_effect=responses)
+        with patch.dict(os.environ, {"APP_STORE_CONNECT_INTERNAL_GROUP_ID": "group"}):
+            if fails:
+                with self.assertRaises(ValueError):
+                    upload.ensure_group_build("fixture", "42", call=call)
+            else:
+                upload.ensure_group_build("fixture", "42", call=call)
+        self.assertEqual([c.args[0] for c in call.call_args_list], methods)
+        for c in call.call_args_list:
+            self.assertEqual(c.args[1].split("?")[0], upload.APPLE + "/v1/betaGroups/group/relationships/builds")
+            if c.args[0] == "POST":
+                self.assertEqual(c.args[3], self.present)
+
+    present = {"data": [{"type": "builds", "id": "42"}]}
+    other = {"data": [{"type": "builds", "id": "7"}]}
+
+    def test_automatic(self):
+        self.verify([self.present], ["GET"])
+
+    def test_explicit(self):
+        self.verify([self.other, {}, self.present], ["GET", "POST", "GET"])
+
+    def test_race(self):
+        self.verify([self.other, ValueError("422"), self.present], ["GET", "POST", "GET"])
+
+    def test_unconfirmed(self):
+        for response in ({}, ValueError("422")):
+            self.verify([self.other, response, self.other], ["GET", "POST", "GET"], fails=True)
+
+    def test_unknown_membership(self):
+        for response in ({}, {"data": [], "links": {"next": "more"}}, ValueError("unavailable")):
+            self.verify([response], ["GET"], fails=True)
+
+
 class SourceGuardTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
