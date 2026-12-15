@@ -11,7 +11,11 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "onesa.factory"
+      "package": "onesa.factory",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#231E27"
+      }
     },
     "plugins": [
       "expo-secure-store",

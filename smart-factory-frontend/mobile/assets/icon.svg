@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Onesa Factory</title>
+  <rect width="128" height="128" fill="#231E27"/>
+  <g fill="#FF8037">
+  <path d="M31 83V61Q31 57 35 55L49 47Q54 44 54 50V58L70 48Q75 45 75 51V60L81 60L84 40Q84.5 36 89 36H93Q97 36 97 40V83Q97 89 91 89H37Q31 89 31 83Z"/>
+  <g fill="#231E27" transform="translate(44 70) skewX(-12)">
+    <rect width="10" height="9" rx="2.8"/>
+    <rect x="16" width="10" height="9" rx="2.8"/>
+    <rect x="32" width="10" height="9" rx="2.8"/>
+  </g>
+  </g>
+</svg>
