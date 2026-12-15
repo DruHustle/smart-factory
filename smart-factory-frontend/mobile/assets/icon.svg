@@ -1,12 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
   <title>Onesa Factory</title>
   <rect width="128" height="128" fill="#231E27"/>
-  <g fill="#FF8037">
-  <path d="M31 83V61Q31 57 35 55L49 47Q54 44 54 50V58L70 48Q75 45 75 51V60L81 60L84 40Q84.5 36 89 36H93Q97 36 97 40V83Q97 89 91 89H37Q31 89 31 83Z"/>
-  <g fill="#231E27" transform="translate(44 70) skewX(-12)">
-    <rect width="10" height="9" rx="2.8"/>
-    <rect x="16" width="10" height="9" rx="2.8"/>
-    <rect x="32" width="10" height="9" rx="2.8"/>
+  <defs><linearGradient id="inkfactory" gradientUnits="userSpaceOnUse" x1="45" y1="30" x2="79" y2="98">
+    <stop stop-color="#FFB656"/><stop offset="1" stop-color="#FF7631"/>
+  </linearGradient></defs>
+  <g fill="url(#inkfactory)">
+    <path d="M29 86V61Q29 57 33 55L50 45Q54 43 54 48V57L71 47Q75 45 75 50V58H81L83 39Q83.5 35 88 35H95Q99 35 99 40V86Q99 92 93 92H35Q29 92 29 86Z"/>
+  <g fill="#231E27" transform="translate(42 70)">
+    <rect width="10" height="10" rx="2.6"/>
+    <rect x="17" width="10" height="10" rx="2.6"/>
+    <rect x="34" width="10" height="10" rx="2.6"/>
   </g>
   </g>
 </svg>

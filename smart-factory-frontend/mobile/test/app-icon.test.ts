@@ -18,7 +18,7 @@ test("iOS, Android and adaptive launchers use high-resolution Factory icon", () 
   assert.equal(png[24], 8, "8-bit channel depth");
   assert.equal(png[25], 2, "RGB without an alpha channel");
 
-  // Render icon.svg without its background using viewBox="-8 -8 144 144".
+  // Render icon.svg without its background using viewBox="-13 -13 154 154".
   const adaptive = android.adaptiveIcon;
   assert.equal(adaptive.backgroundColor, "#231E27");
   assert.equal(adaptive.foregroundImage, "./assets/adaptive-icon.png");
