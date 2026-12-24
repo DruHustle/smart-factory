@@ -71,7 +71,7 @@ export function SectionNav({
         >
           {sections.map((s) => (
             <TabsTrigger
-              className="min-h-10 rounded-none border-0 border-b-2 border-transparent px-1 text-[13px] data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className="min-h-10 rounded-none border-0 border-b-2 border-transparent px-1 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
               key={s.id}
               value={s.id}
               onPointerEnter={() => onIntent?.(s.id)}
@@ -84,7 +84,7 @@ export function SectionNav({
       </div>
       {children !== undefined && (
         <TabsContent
-          className="mt-4 min-w-0"
+          className="mt-4 min-w-0 space-y-4"
           value={value}
           aria-label={sections.find((section) => section.id === value)?.label}
         >

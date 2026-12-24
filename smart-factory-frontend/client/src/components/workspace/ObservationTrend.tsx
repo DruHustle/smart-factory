@@ -279,7 +279,7 @@ export function ObservationTrend({
         </div>
       </div>
       {recordedEnd && !endTime && (
-        <p className="text-xs text-muted-foreground">
+        <p className="border-b px-4 py-3 text-xs text-muted-foreground">
           Recorded simulation window ending{" "}
           {new Date(recordedEnd).toLocaleString(undefined, { timeZone })}.
           Current physical connectivity is not inferred.
@@ -410,7 +410,7 @@ export function ObservationTrend({
                           value: `${threshold.value} ${threshold.unit}`,
                           position: "insideTopRight",
                           fill: "var(--primary)",
-                          fontSize: 11,
+                          fontSize: 12,
                         }}
                       />
                     )}

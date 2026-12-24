@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Box, ArrowLeft } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { productAttribution } from "@/lib/labels";
 import { referenceModels } from "@shared/factory-models";
 import { bundledAssets } from "@shared/bundled-assets";
 import { authoredAssets } from "@shared/authored-assets";
@@ -78,7 +79,7 @@ export default function FactoryModels() {
         action={
           <Button asChild variant="outline">
             <Link href="/inventory">
-              <ArrowLeft className="mr-2 size-4" />
+              <ArrowLeft className="size-4" />
               Assets & devices
             </Link>
           </Button>
@@ -278,7 +279,9 @@ export default function FactoryModels() {
             className="mt-4 space-y-3 rounded-lg border bg-muted/30 p-3"
             aria-label="Asset provenance and license"
           >
-            <p className="text-sm">{industrial.attribution}</p>
+            <p className="text-sm">
+              {productAttribution(industrial.attribution)}
+            </p>
             <p className="text-xs text-muted-foreground">
               {authored
                 ? "Original equipment reference authored in Blender. Compact and detailed versions share the same component identities. No manufacturer affiliation or safety certification is implied."

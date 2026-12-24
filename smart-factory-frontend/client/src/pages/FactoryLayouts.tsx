@@ -340,21 +340,32 @@ function FactoryLayoutsEditor() {
     );
   return (
     <div className="space-y-4">
-      <PageHeader title="Factory layouts" />
+      <PageHeader
+        title="Factory layouts"
+        description="Arrange your equipment on a floor plan of your own."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/">
+              <ArrowLeft className="size-4" />
+              Factory overview
+            </Link>
+          </Button>
+        }
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          variant="outline"
           aria-label="New layout"
           title="New layout"
           onClick={() => {
             if (hasDraftRoom()) activate(fresh());
           }}
         >
-          <Plus className="mr-2 size-4" />
+          <Plus className="size-4" />
           New
         </Button>
         <Button
           variant="outline"
-          size="icon"
           aria-label="Use current factory arrangement"
           title="Use current factory arrangement"
           onClick={() => {
@@ -363,6 +374,7 @@ function FactoryLayoutsEditor() {
           }}
         >
           <LayoutTemplate className="size-4" />
+          Use current
         </Button>
         <Button
           aria-label={demo ? "Save demo layout" : "Save layout"}
@@ -373,13 +385,12 @@ function FactoryLayoutsEditor() {
           onClick={persist}
           disabled={save.isPending || opening || !valid.success}
         >
-          <Save className="mr-2 size-4" />
+          <Save className="size-4" />
           {save.isPending ? "Saving…" : "Save"}
         </Button>
         {!demo && draft.sourceId && (
           <Button
             variant="outline"
-            size="icon"
             aria-label="Save as new layout"
             title="Save as new layout"
             onClick={() => {
@@ -393,22 +404,18 @@ function FactoryLayoutsEditor() {
             }}
           >
             <CopyPlus className="size-4" />
+            Save as new
           </Button>
         )}
         <Button
           variant="outline"
-          size="icon"
           aria-label="Download layout"
           title="Download layout"
           onClick={download}
           disabled={!valid.success}
         >
           <Download className="size-4" />
-        </Button>
-        <Button asChild variant="ghost" size="icon">
-          <Link href="/" aria-label="Factory overview" title="Factory overview">
-            <ArrowLeft className="size-4" />
-          </Link>
+          Download
         </Button>
       </div>
       <p className="rounded-md border bg-muted/30 p-3 text-sm">

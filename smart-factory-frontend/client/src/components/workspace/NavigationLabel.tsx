@@ -14,7 +14,7 @@ export function NavigationLabel({
   return (
     <span
       data-navigation-layout
-      className={`grid w-full min-w-0 items-center text-xs font-medium leading-4 tracking-normal ${collapsed ? "grid-cols-[16px]" : "grid-cols-[16px_minmax(0,1fr)] gap-[11px]"}`}
+      className={`grid w-full min-w-0 items-center font-medium leading-4 tracking-normal ${heading ? "text-[12px]" : "text-sm"} ${collapsed ? "grid-cols-[16px]" : "grid-cols-[16px_minmax(0,1fr)] gap-[11px]"}`}
     >
       <Icon
         aria-hidden="true"

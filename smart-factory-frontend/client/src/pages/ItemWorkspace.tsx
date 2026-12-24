@@ -13,6 +13,8 @@ import { useWorkspaceLocation as useHashLocation } from "@/lib/hashLocation";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
 import { canViewEngineering } from "@/lib/access";
+import { inventoryLocation } from "@/lib/inventory-location";
+import { sentenceCase } from "@/lib/labels";
 import { itemHref, type InventoryItem } from "@shared/inventory";
 import {
   PageHeader,
@@ -177,7 +179,7 @@ export default function ItemWorkspace() {
                       : "Return to results"}
           </Link>
         }
-        description={`${i.itemType} · ${i.zone || i.location || "Location unspecified"}`}
+        description={`${sentenceCase(i.itemType)} · ${i.zone || i.location || "Location unspecified"}`}
         action={
           <>
             <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
@@ -291,15 +293,20 @@ export default function ItemWorkspace() {
       >
         {i.kind === "asset" &&
           ["telemetry", "connections"].includes(section) && (
-            <div className="mb-4">
-              <AssetConnectivity assetId={i.identifier} />
-            </div>
+            <AssetConnectivity assetId={i.identifier} />
           )}
         {!sections.some((s) => s[0] === section) ? (
           <EmptyState
             error
             title="Section unavailable"
-            description="This capability is unsupported or your role cannot access it."
+            description="This item does not support it, or your role cannot open it."
+            action={
+              <Button asChild variant="outline">
+                <Link href={itemHref(ref, "overview", safeReturn)}>
+                  Open item overview
+                </Link>
+              </Button>
+            }
           />
         ) : section === "overview" ? (
           <div className="space-y-[var(--workspace-gap)]">
@@ -404,9 +411,7 @@ function ItemOverview({
           <dt className="text-muted-foreground">Record</dt>
           <dd className="break-all">{i.ref}</dd>
           <dt className="text-muted-foreground">Zone / location</dt>
-          <dd>
-            {[i.zone, i.location].filter(Boolean).join(" · ") || "Unspecified"}
-          </dd>
+          <dd>{inventoryLocation(i.zone, i.location) || "Unspecified"}</dd>
           {i.kind !== "device" && (
             <>
               <dt className="text-muted-foreground">Operating state</dt>

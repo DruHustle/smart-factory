@@ -20,6 +20,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDocumentActive } from "@/hooks/useDocumentActive";
 import { useWorkspaceLocation } from "@/lib/hashLocation";
+import { sentenceCase } from "@/lib/labels";
 import {
   type ConnectivityObservation,
   type IndustrialConnection,
@@ -393,7 +394,7 @@ export default function IndustrialConnectivity() {
                   <Badge
                     key={capability}
                     variant="outline"
-                    className="text-[10px] font-normal"
+                    className="text-xs font-normal"
                   >
                     {capability}
                   </Badge>
@@ -677,7 +678,7 @@ export default function IndustrialConnectivity() {
                               {connection.name}
                             </span>
                           </div>
-                          <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                          <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
                             {connection.connectionId}
                           </p>
                           <p className="mt-2 text-xs text-muted-foreground">
@@ -995,16 +996,17 @@ export default function IndustrialConnectivity() {
                                           variant="outline"
                                           className="font-normal"
                                         >
-                                          {observation?.quality ??
-                                            "No observation"}
+                                          {observation?.quality
+                                            ? sentenceCase(observation.quality)
+                                            : "No observation"}
                                         </Badge>
                                         {historical && (
-                                          <p className="mt-1 text-[11px] text-muted-foreground">
+                                          <p className="mt-1 text-xs text-muted-foreground">
                                             Historical observation
                                           </p>
                                         )}
                                         {observation?.qualityBasis && (
-                                          <p className="mt-1 text-[11px] text-muted-foreground">
+                                          <p className="mt-1 text-xs text-muted-foreground">
                                             {observation.qualityBasis.replaceAll(
                                               "_",
                                               " ",
@@ -1012,7 +1014,7 @@ export default function IndustrialConnectivity() {
                                           </p>
                                         )}
                                         {observation?.nativeStatus && (
-                                          <p className="mt-1 max-w-40 break-all text-[11px] text-muted-foreground">
+                                          <p className="mt-1 max-w-40 break-all text-xs text-muted-foreground">
                                             {observation.nativeStatus}
                                           </p>
                                         )}

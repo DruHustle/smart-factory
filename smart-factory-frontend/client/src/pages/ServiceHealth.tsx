@@ -262,7 +262,7 @@ function DependencyDiagram({
                     className={`flex min-h-14 w-full items-center gap-3 rounded-md border bg-card px-3 py-2 text-left ${selected === s.id ? "border-primary" : "border-border"}`}
                   >
                     <Glyph id={s.id} />
-                    <span className="min-w-0 flex-1 text-[13px] font-medium">
+                    <span className="min-w-0 flex-1 text-sm font-medium">
                       {s.name}
                     </span>
                     <State state={s.state} />
@@ -394,9 +394,9 @@ function Trend({
                     })
                   }
                   minTickGap={45}
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 12 }}
                 />
-                <YAxis width={45} tick={{ fontSize: 11 }} />
+                <YAxis width={45} tick={{ fontSize: 12 }} />
                 <Tooltip
                   labelFormatter={(v) => new Date(Number(v)).toLocaleString()}
                   formatter={(v) => [

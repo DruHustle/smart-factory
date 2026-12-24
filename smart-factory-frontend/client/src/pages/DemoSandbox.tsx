@@ -183,7 +183,7 @@ export default function DemoSandbox() {
       />
       <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-info/5 p-3">
         <strong className="text-sm">Editable simulation</strong>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 whitespace-nowrap text-sm">
           Demo role
           <select
             aria-label="Demo role"

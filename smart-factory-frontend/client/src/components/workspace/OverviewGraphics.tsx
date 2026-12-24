@@ -253,8 +253,10 @@ export function GatewayDiagram({
           </p>
         )}
         <figcaption className="mt-2 text-xs text-muted-foreground">
-          Showing up to 6 of {nodes.length} recorded links. Lines show
-          configuration, not current delivery or physical movement.
+          {nodes.length > 6
+            ? `Showing 6 of ${nodes.length} recorded links.`
+            : `Showing all ${nodes.length} recorded links.`}{" "}
+          Lines show configuration, not current delivery or physical movement.
         </figcaption>
       </figure>
     </div>

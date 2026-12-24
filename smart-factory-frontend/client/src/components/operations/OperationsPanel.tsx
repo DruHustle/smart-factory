@@ -142,11 +142,11 @@ export function ScenarioEvidencePanel({
               type="number"
               domain={[startTime, endTime]}
               tickFormatter={(v) => new Date(v).toISOString().slice(11, 16)}
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 12 }}
             />
             <YAxis
               width={40}
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 12 }}
               tickFormatter={(value) => decimal(Number(value), 1)}
               domain={[
                 0,
@@ -1058,10 +1058,10 @@ export function OperationsPanel({
       data-testid="ot-operations"
       aria-label="Operations and handover"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-semibold">
-            <Activity className="size-4" />
+            <Activity className="size-4 shrink-0" />
             Operations and handover
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -1085,10 +1085,12 @@ export function OperationsPanel({
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <Clock3 className="size-4" />
-        <span>
-          {data.shift.name}: {date(data.shift.startTime, data.shift.timeZone)} –{" "}
-          {date(data.shift.endTime, data.shift.timeZone)}
+        <span className="flex min-w-0 items-start gap-2">
+          <Clock3 className="size-4 shrink-0" />
+          <span>
+            {data.shift.name}: {date(data.shift.startTime, data.shift.timeZone)}{" "}
+            – {date(data.shift.endTime, data.shift.timeZone)}
+          </span>
         </span>
         {!data.demo && (
           <div className="ml-auto flex items-center gap-1">
@@ -1227,7 +1229,7 @@ export function OperationsPanel({
                 <strong className="my-1 block text-lg sm:text-xl">
                   {entry.value}
                 </strong>
-                <span className="block text-[11px] leading-4 text-muted-foreground sm:text-xs">
+                <span className="block text-xs leading-4 text-muted-foreground">
                   {entry.detail}
                 </span>
               </button>

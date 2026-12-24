@@ -158,7 +158,7 @@ export function FactoryDiagramEditor({
             }}
           />
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Import replaces this drawing. Export first to keep a copy.
         </p>
         {message && (
@@ -319,7 +319,7 @@ export function FactoryDiagramEditor({
               <summary className="cursor-pointer text-xs font-medium">
                 Engineering specifications
               </summary>
-              <p className="mt-2 text-[11px] text-muted-foreground">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Enter values from the source drawing, including units. Missing
                 values stay explicit in CAD and PDF exports.
               </p>
@@ -375,7 +375,7 @@ export function FactoryDiagramEditor({
                   Cancel editing
                 </Button>
               )}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Drawing only · {document.connections.length}/500 connections
               </span>
             </div>

@@ -480,7 +480,7 @@ export function FactorySchematic({
           <p className="truncate text-xs font-medium" title={document.title}>
             {document.title}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Schematic · not to scale · {layout.edges.length} connections
           </p>
         </div>
@@ -500,7 +500,7 @@ export function FactorySchematic({
             <ZoomOut className="size-4" />
           </Button>
           <span
-            className="w-10 text-center text-[10px] tabular-nums"
+            className="w-10 text-center text-xs tabular-nums"
             aria-label="Diagram zoom"
           >
             {Math.round(
@@ -847,7 +847,7 @@ export function FactorySchematic({
       </div>
       {!!kinds.length && (
         <div
-          className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t px-3 py-1 text-[10px] text-muted-foreground"
+          className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 border-t px-3 py-1 text-xs text-muted-foreground"
           aria-label="Diagram connection legend"
         >
           {kinds.map((kind) => (
@@ -877,7 +877,7 @@ export function FactorySchematic({
               : ""}
             {chosenEdge.connection.label}
           </p>
-          <p className="mt-0.5 line-clamp-2 break-words text-[11px] text-muted-foreground">
+          <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground">
             {chosenEdge.from.item.name}
             {chosenEdge.connection.fromTerminal
               ? ` · ${chosenEdge.connection.fromTerminal}`
@@ -913,7 +913,7 @@ export function FactorySchematic({
                 className={`min-h-9 min-w-0 rounded border px-2 py-1 text-left text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring ${selected === item.ref ? "border-info bg-info/10" : "border-transparent"}`}
               >
                 <span className="block truncate">{item.name}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">
+                <span className="block truncate text-xs text-muted-foreground">
                   {item.factoryTag || item.identifier}
                 </span>
               </button>

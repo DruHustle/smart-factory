@@ -34,12 +34,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import {
-  LogOut,
-  PanelLeft,
-  Bell,
-  ChevronDown,
-} from "lucide-react";
+import { LogOut, PanelLeft, Bell, ChevronDown } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -90,8 +85,8 @@ export default function DashboardLayout({
               <OnesaLockup size="lg" />
             </h1>
             <p className="text-sm text-muted-foreground text-center max-w-sm">
-              The assets, alerts and readings your shift depends on, together
-              in one place.
+              The assets, alerts and readings your shift depends on, together in
+              one place.
             </p>
           </div>
           <Button
@@ -147,18 +142,14 @@ function DashboardLayoutContent({
   // Administrators see when someone who signed up with Onesa is waiting for
   // approval. Onesa sign-up only exists on hosted workspaces.
   const canApprove =
-    hostedWorkspace &&
-    !!user?.access?.canAdminister &&
-    !user?.access?.demoOnly;
+    hostedWorkspace && !!user?.access?.canAdminister && !user?.access?.demoOnly;
   const accounts = trpc.users.list.useQuery(undefined, {
     enabled: canApprove,
     staleTime: 30000,
     refetchInterval: canApprove && documentActive ? 60000 : false,
     refetchIntervalInBackground: false,
   });
-  const waitingCount = canApprove
-    ? waitingForAccess(accounts.data).length
-    : 0;
+  const waitingCount = canApprove ? waitingForAccess(accounts.data).length : 0;
   const [location, setLocation] = useLocation();
   const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const isMobile = useIsMobile();
@@ -173,16 +164,21 @@ function DashboardLayoutContent({
     path === "/"
       ? location === "/"
       : (path === "/inventory" &&
-          /^\/(devices|assets|equipment|models|connectivity)(\/|$)/.test(location)) ||
+          /^\/(devices|assets|equipment|models|connectivity)(\/|$)/.test(
+            location,
+          )) ||
         location === path ||
         location.startsWith(`${path}/`);
   const activeMenuItem = [
     ...visibleMenuItems,
     ...groups.flatMap((g) => g.items),
   ].find((item) => isMenuItemActive(item.path));
-  const pageTitle = location === "/notifications" ? "Notifications"
-    : location === "/account/password" ? "Change password"
-    : activeMenuItem?.label ?? "Factory workspace";
+  const pageTitle =
+    location === "/notifications"
+      ? "Notifications"
+      : location === "/account/password"
+        ? "Change password"
+        : (activeMenuItem?.label ?? "Factory workspace");
   const activeGroup = groups.find((group) =>
     group.items.some((item) => isMenuItemActive(item.path)),
   )?.label;
@@ -287,7 +283,9 @@ function DashboardLayoutContent({
     const items = group.items.filter(
       (i) =>
         (!["/demo", "/sandbox"].includes(i.path) || user?.access?.demoOnly) &&
-        (!hostedWorkspace || i.path !== "/administration" || user?.access?.canAdminister) &&
+        (!hostedWorkspace ||
+          i.path !== "/administration" ||
+          user?.access?.canAdminister) &&
         (user?.access?.demoOnly ||
           !i.minRole ||
           hasMinimumRole(user?.role, i.minRole)),
@@ -349,9 +347,7 @@ function DashboardLayoutContent({
                       isActive={isMenuItemActive(item.path)}
                     >
                       <Link
-                        href={
-                          badge ? "/administration/users" : item.path
-                        }
+                        href={badge ? "/administration/users" : item.path}
                         aria-label={
                           badge
                             ? `${item.label} ${badge} waiting for access`
@@ -486,7 +482,11 @@ function DashboardLayoutContent({
                   </div>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="dark w-48" data-theme-scope="fixed-dark">
+              <DropdownMenuContent
+                align="end"
+                className="dark w-48"
+                data-theme-scope="fixed-dark"
+              >
                 {!user?.access?.demoOnly &&
                   (hostedWorkspace ? (
                     // Hosted passwords and security live in the Onesa account.
@@ -573,14 +573,14 @@ function DashboardLayoutContent({
                 {inbox.error ? (
                   <span
                     aria-hidden="true"
-                    className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] font-semibold leading-4 text-muted-foreground"
+                    className="absolute right-0.5 top-0.5 flex min-w-[1.125rem] items-center justify-center rounded-full bg-muted px-1 text-[0.6875rem] font-semibold leading-[1.125rem] text-muted-foreground"
                   >
                     ?
                   </span>
                 ) : inbox.data && inbox.data.unread > 0 ? (
                   <span
                     aria-hidden="true"
-                    className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground"
+                    className="absolute right-0.5 top-0.5 flex min-w-[1.125rem] items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] font-semibold leading-[1.125rem] text-primary-foreground"
                   >
                     {inbox.data.unread > 99 ? "99+" : inbox.data.unread}
                   </span>
