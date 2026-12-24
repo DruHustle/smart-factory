@@ -76,7 +76,7 @@ for (const width of [360, 390, 768, 1024, 1440])
         await expect(heading).toBeVisible({ timeout: 15000 });
         expect(
           await heading.evaluate((el) => getComputedStyle(el).fontFamily),
-        ).toContain("Segoe UI");
+        ).toMatch(/^"?Onest"?,.*Segoe UI/);
         expect(
           await heading.evaluate((el) => getComputedStyle(el).fontSize),
         ).toBe("26px");

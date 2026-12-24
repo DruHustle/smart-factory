@@ -232,12 +232,12 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("login keeps its photograph and dark form under light, dark and system preferences", async ({ page }) => {
+test("login keeps its artwork and dark form under light, dark and system preferences", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
   const control = await fixture(page, false);
   const login = page.locator('main[data-theme-scope="fixed-dark"]');
   const colours = () => login.evaluate((element) => {
-    const selectors = [":scope", '[data-slot="card"]', "#email", "#password", "label", 'button[type="submit"]'];
+    const selectors = [":scope", ".entry-panel", "#email", "#password", "label", 'button[type="submit"]'];
     return selectors.map((selector) => {
       const target = selector === ":scope" ? element : element.querySelector(selector)!;
       const style = getComputedStyle(target);
@@ -246,9 +246,12 @@ test("login keeps its photograph and dark form under light, dark and system pref
     });
   });
   await expect(page.locator("html")).toHaveClass(/light/);
-  await expect(login.locator('[data-slot="card"]')).toHaveCSS("background-color", "rgb(17, 29, 61)");
+  await expect(login).toHaveCSS("background-color", "rgb(12, 19, 34)");
+  const artwork = login.locator("img.entry-art");
+  await expect(artwork).toBeVisible();
+  await expect(artwork).toHaveAttribute("src", "/images/opening/factory-portrait.webp");
+  await expect.poll(() => artwork.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const baseline = await colours();
-  expect(baseline[0].image).toContain("industrial-blur-bg.webp");
   for (const preference of ["dark", "light", "system"]) {
     await page.evaluate((value) => localStorage.setItem("theme-preference", value), preference);
     await page.reload();

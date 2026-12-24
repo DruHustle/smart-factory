@@ -23,7 +23,9 @@ import {
 import { clearAssistantSession } from "@/lib/assistant-session";
 import App from "./App";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import "./opening.css";
 import "./index.css";
+import "./welcome.css";
 
 // Account links from other Onesa products may use ordinary paths. Internally,
 // the dashboard keeps routes and their requested destinations in the hash.

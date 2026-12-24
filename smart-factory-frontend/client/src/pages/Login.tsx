@@ -1,26 +1,16 @@
-/**
- * Login Page Component
- *
- * Professional login interface matching IMSOP design.
- * Uses tRPC authentication with demo account buttons.
- */
+/** Sign-in for hosted workspaces (Onesa account) and local installations. */
 
-import { hostedWorkspace, identityRegistration, launchFromAccount, rememberRegistration, resumeRegistration } from "@/lib/portal-account";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardDescription,
-} from "@/components/ui/card";
+  hostedWorkspace,
+  identityRegistration,
+  launchFromAccount,
+  rememberRegistration,
+  resumeRegistration,
+} from "@/lib/portal-account";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Lock,
-  Mail,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { Lock, Mail, Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -31,7 +21,7 @@ import { userFacingApiError } from "@/lib/errors";
 import { DEMO_ACCOUNTS, type DemoAccount } from "../../../shared/demo-accounts";
 import { onesaAvailable, startOnesa } from "@/lib/api-auth";
 import { ACCESS_CHECK_KEY } from "@/components/PendingAccess";
-import { OnesaLockup } from "@/components/OnesaLockup";
+import { EntryShell } from "@/components/EntryShell";
 
 const DEMO_ACCOUNT_CACHE_KEY = "smart-factory:demo-account-shortcuts:v1";
 const BUILD_ENABLES_DEMO_ACCOUNTS =
@@ -115,10 +105,9 @@ export default function Login() {
       setIsLoading(false);
     }
   }
-  const [lastConfirmedDemoAccounts, setLastConfirmedDemoAccounts] =
-    useState<DemoAccountShortcut[]>(() =>
-      hostedWorkspace ? [] : initialDemoAccounts(),
-    );
+  const [lastConfirmedDemoAccounts, setLastConfirmedDemoAccounts] = useState<
+    DemoAccountShortcut[]
+  >(() => (hostedWorkspace ? [] : initialDemoAccounts()));
   const demoAccountsQuery = trpc.auth.demoAccounts.useQuery(undefined, {
     enabled: !hostedWorkspace,
     retry: 3,
@@ -138,7 +127,7 @@ export default function Login() {
   }, [demoAccountsQuery.data]);
   const demoAccounts = hostedWorkspace
     ? []
-    : demoAccountsQuery.data ?? lastConfirmedDemoAccounts;
+    : (demoAccountsQuery.data ?? lastConfirmedDemoAccounts);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,266 +167,225 @@ export default function Login() {
   };
 
   return (
-    <main
-      data-theme-scope="fixed-dark"
-      className="dark relative flex min-h-screen items-center justify-center bg-background text-foreground bg-[url('/images/industrial-blur-bg.webp')] bg-cover bg-center p-4 sm:p-6"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-black/60 backdrop-blur-sm"
-      />
+    <EntryShell brandIsHeading>
+      <div className="entry-heading">
+        <h2>Sign in</h2>
+        <p>
+          {hostedWorkspace
+            ? "Use your Onesa account to open your factory."
+            : "Use your Factory account to open this workspace."}
+        </p>
+      </div>
 
-      {/* Login Card */}
-      <Card className="relative z-10 w-full max-w-md animate-in fade-in zoom-in duration-500">
-        <CardHeader className="space-y-1 text-center">
-          {/* Brand lockup is the page heading: "Onesa Factory" */}
-          <h1 className="mb-2 flex justify-center">
-            <OnesaLockup size="lg" />
-          </h1>
+      {accessChecked && !onesaResult && (
+        <p role="status" className="entry-notice">
+          Your access may have been approved. Sign in again to open the factory.
+        </p>
+      )}
+      {onesaResult && (
+        <p role="status" className="entry-notice">
+          {onesaResult === "link"
+            ? "This email already has a Factory account. Enter its email and password below, then link it to your shared account."
+            : onesaResult === "mfa"
+              ? "Your Factory administrator role requires a recent second factor. Sign in to continue."
+              : onesaResult === "denied"
+                ? "Factory could not verify access for this account. Contact your Factory administrator if you need access."
+                : "Sign-in did not complete. Try again."}
+        </p>
+      )}
+      {hostedWorkspace && error && (
+        <p role="alert" className="entry-notice">
+          {error}
+        </p>
+      )}
+      {hostedWorkspace && onesaEnabled === false && (
+        <p role="status" className="entry-notice">
+          Sign-in is unavailable right now, so the factory stays locked until we
+          can verify your account. Try again in a few minutes.
+        </p>
+      )}
 
-          {/* Subtitle */}
-          <CardDescription className="text-muted-foreground">
-            {hostedWorkspace
-              ? "Sign in with your Onesa account."
-              : "Industrial Monitoring & Control Platform"}
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-6">
-          {accessChecked && !onesaResult && (
-            <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-              Your access may have been approved. Sign in again to open the
-              factory.
-            </p>
-          )}
-          {onesaResult && (
-            <p role="status">
-              {onesaResult === "link"
-                ? "This email already has a Factory account. Enter its email and password below, then link it to your shared account."
-                : onesaResult === "mfa"
-                  ? "Your Factory administrator role requires a recent second factor. Sign in to continue."
-                  : onesaResult === "denied"
-                    ? "Factory could not verify access for this account. Contact your Factory administrator if you need access."
-                    : "Sign-in did not complete. Try again."}
-            </p>
-          )}
-          {(hostedWorkspace || onesaEnabled) && (
-            <div className="space-y-2">
-              <Button
-                type="button"
-                className="w-full"
-                disabled={isLoading}
-                onClick={() => void signInWithOnesa()}
-              >
-                Sign in
-              </Button>
-              {!hostedWorkspace && onesaResult === "link" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={isLoading || !email || !password}
-                  onClick={() => void signInWithOnesa(true)}
-                >
-                  Link existing Factory account
-                </Button>
-              )}
-            </div>
-          )}
-          {/* Login Form */}
-          {hostedWorkspace && onesaEnabled === false && (
-            <div role="status" className="space-y-2 text-sm">
-              <p>Sign-in is unavailable right now, so the factory stays locked
-              until we can verify your account. Try again in a few minutes.</p>
-              <Button type="button" variant="outline" disabled={isLoading}
-                onClick={() => {
-                  setOnesaEnabled(null);
-                  void onesaAvailable().then(setOnesaEnabled)
-                    .catch(() => setOnesaEnabled(false));
-                }}>Retry sign-in</Button>
-            </div>
-          )}
-          {hostedWorkspace && error && <p role="alert">{error}</p>}
-          {(!hostedWorkspace ||
-            selectedDemo ||
-            (onesaEnabled && onesaResult === "link")) && (
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Email Field */}
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-foreground font-medium">
-                  Email
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    readOnly={hostedWorkspace && selectedDemo}
-                    type="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={320}
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10 bg-background/50 border-white/20 focus:border-primary"
-                    required
-                    aria-describedby={error ? "login-error" : undefined}
-                  />
-                </div>
-              </div>
-
-              {/* Password Field */}
-              <div className="space-y-2">
-                <div>
-                  <Label
-                    htmlFor="password"
-                    className="text-foreground font-medium"
-                  >
-                    Password
-                  </Label>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    readOnly={hostedWorkspace && selectedDemo}
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 md:h-11 pl-10 pr-12 bg-background/50 border-white/20 focus:border-primary"
-                    required
-                  />
-                  <button
-                    type="button"
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Sign In Button */}
-              {!hostedWorkspace && error && (
-                <div
-                  id="login-error"
-                  role="alert"
-                  className="space-y-2 text-sm"
-                >
-                  <p className="text-destructive">{error}</p>
-                  <p className="text-muted-foreground">
-                    If you requested an account, an administrator must approve
-                    it before you can sign in. Password reset does not approve a
-                    pending registration.
-                  </p>
-                </div>
-              )}
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-primary hover:bg-primary/80 text-primary-foreground shadow-[0_0_15px_var(--primary)] font-semibold"
-              >
-                {isLoading
-                  ? "Signing in..."
-                  : hostedWorkspace && !selectedDemo
-                    ? "Link existing Factory account"
-                    : "Sign In"}
-              </Button>
-            </form>
-          )}
-
-          <div className="text-right text-sm">
-            <Link
-              href="/forgot-password"
-              className="text-primary hover:underline"
+      {(hostedWorkspace || onesaEnabled) && (
+        <div className="grid gap-3">
+          {hostedWorkspace && onesaEnabled === false ? (
+            <Button
+              type="button"
+              data-entry="primary"
+              disabled={isLoading}
+              onClick={() => {
+                setOnesaEnabled(null);
+                void onesaAvailable()
+                  .then(setOnesaEnabled)
+                  .catch(() => setOnesaEnabled(false));
+              }}
             >
-              Forgot password?
-            </Link>
+              Retry sign-in
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              data-entry="primary"
+              disabled={isLoading}
+              onClick={() => void signInWithOnesa()}
+            >
+              Sign in
+            </Button>
+          )}
+          {!hostedWorkspace && onesaResult === "link" && (
+            <Button
+              type="button"
+              variant="outline"
+              data-entry="outline"
+              disabled={isLoading || !email || !password}
+              onClick={() => void signInWithOnesa(true)}
+            >
+              Link existing Factory account
+            </Button>
+          )}
+        </div>
+      )}
+
+      {(!hostedWorkspace ||
+        selectedDemo ||
+        (onesaEnabled && onesaResult === "link")) && (
+        <form onSubmit={handleLogin} className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id="email"
+                readOnly={hostedWorkspace && selectedDemo}
+                type="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={320}
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="pl-10"
+                required
+                aria-describedby={error ? "login-error" : undefined}
+              />
+            </div>
           </div>
-
-          <Button asChild variant="outline" className="w-full">
-            {hostedWorkspace ? (
-              <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-            ) : (
-              <Link href="/register">Register</Link>
-            )}
-          </Button>
-
-          {hostedWorkspace && (
-            <p className="text-center text-sm">
-              <a
-                href={identityRegistration("admin")}
-                onClick={rememberRegistration}
-                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          <div className="grid gap-2">
+            <Label htmlFor="password">Password</Label>
+            <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id="password"
+                readOnly={hostedWorkspace && selectedDemo}
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pl-10 pr-12"
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Request administrator access
-              </a>
-            </p>
-          )}
-
-          {/* Demo Accounts Section */}
-          {demoAccountsQuery.isLoading && demoAccounts.length === 0 && (
-            <p
-              className="text-xs text-center text-muted-foreground"
-              role="status"
+                {showPassword ? (
+                  <EyeOff aria-hidden="true" className="size-4" />
+                ) : (
+                  <Eye aria-hidden="true" className="size-4" />
+                )}
+              </button>
+            </div>
+          </div>
+          {!hostedWorkspace && error && (
+            <div
+              id="login-error"
+              role="alert"
+              className="entry-notice space-y-2"
             >
-              Loading demo accounts…
-            </p>
-          )}
-
-          {demoAccounts.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-xs text-center text-muted-foreground">
-                Demo Accounts (click to fill):
+              <p>{error}</p>
+              <p>
+                If you requested an account, an administrator must approve it
+                before you can sign in. Password reset does not approve a
+                pending registration.
               </p>
-              <div
-                className="flex w-full gap-1 sm:gap-2"
-                role="group"
-                aria-label="Demo accounts"
-              >
-                {demoAccounts.map((account) => (
-                  <Button
-                    key={account.role}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      fillDemoCredentials(account.email, account.password)
-                    }
-                    className="!min-h-[44px] min-w-0 flex-1 px-1 text-[11px] border-white/20 hover:bg-white/10 sm:px-2 sm:text-xs"
-                    title={account.description}
-                  >
-                    {account.label.replace(/^Demo\s+/i, "")}
-                  </Button>
-                ))}
-              </div>
             </div>
           )}
+          <Button type="submit" data-entry="primary" disabled={isLoading}>
+            {isLoading
+              ? "Signing in…"
+              : hostedWorkspace && !selectedDemo
+                ? "Link existing Factory account"
+                : "Sign In"}
+          </Button>
+        </form>
+      )}
 
-          {/* Footer */}
-          {hostedWorkspace && (
-            <p className="mt-6 text-center text-sm">
-              <a
-                href="/"
-                className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      <Button asChild variant="outline" data-entry="outline">
+        {hostedWorkspace ? (
+          <a href={identityRegistration("user")} onClick={rememberRegistration}>
+            Sign up
+          </a>
+        ) : (
+          <Link href="/register">Register</Link>
+        )}
+      </Button>
+
+      <nav aria-label="Account help" className="entry-links">
+        <Link href="/forgot-password">Forgot password?</Link>
+        {hostedWorkspace && (
+          <a
+            href={identityRegistration("admin")}
+            onClick={rememberRegistration}
+          >
+            Request administrator access
+          </a>
+        )}
+        {hostedWorkspace && <a href="/">Back to Onesa Factory home</a>}
+      </nav>
+
+      {demoAccountsQuery.isLoading && demoAccounts.length === 0 && (
+        <p className="text-sm text-muted-foreground" role="status">
+          Loading demo accounts…
+        </p>
+      )}
+      {demoAccounts.length > 0 && (
+        <div className="grid gap-3 border-t border-white/15 pt-5">
+          <p className="text-sm text-muted-foreground">
+            Demo accounts: choose one to fill in the form.
+          </p>
+          <div
+            className="entry-demo grid grid-cols-4 gap-1.5 sm:gap-2"
+            role="group"
+            aria-label="Demo accounts"
+          >
+            {demoAccounts.map((account) => (
+              <Button
+                key={account.role}
+                type="button"
+                variant="outline"
+                data-entry="outline"
+                onClick={() =>
+                  fillDemoCredentials(account.email, account.password)
+                }
+                className="min-w-0 px-0.5 text-sm"
+                title={account.description}
               >
-                Back to Onesa Factory home
-              </a>
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+                {account.label.replace(/^Demo\s+/i, "")}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+    </EntryShell>
   );
 }
