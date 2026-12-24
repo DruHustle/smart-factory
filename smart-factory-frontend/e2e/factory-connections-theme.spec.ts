@@ -82,7 +82,7 @@ async function fixture(page: Page, authenticated = true) {
   if (authenticated) {
     await expect(page.getByLabel("Layout name", { exact: true })).toHaveValue("Routing review");
     await expect(canvasFor(page)).toHaveAttribute("data-connection-count", "2");
-  } else await expect(page.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
+  } else await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   return { writes, errors };
 }
 
@@ -255,7 +255,7 @@ test("login keeps its artwork and dark form under light, dark and system prefere
   for (const preference of ["dark", "light", "system"]) {
     await page.evaluate((value) => localStorage.setItem("theme-preference", value), preference);
     await page.reload();
-    await expect(page.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     expect(await colours()).toEqual(baseline);
     expect(await page.evaluate(() => localStorage.getItem("theme-preference"))).toBe(preference);
   }

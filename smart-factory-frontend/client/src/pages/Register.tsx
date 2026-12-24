@@ -404,7 +404,7 @@ export default function Register() {
       <p className="entry-links items-center">
         Already have an account?{" "}
         <button type="button" onClick={() => navigate("/login")}>
-          Sign In
+          Sign in
         </button>
       </p>
       <FirstAdministratorHelp />

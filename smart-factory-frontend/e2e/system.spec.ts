@@ -75,12 +75,12 @@ test("account routes and the signed-out flow render", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Request an account", exact: true }),
   ).toBeVisible();
-  await expect(page.getByLabel("Full Name", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Full name", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Factory or organization")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Request approval", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/#\/login/);
   await page.goto("/#/forgot-password");
   await expect(

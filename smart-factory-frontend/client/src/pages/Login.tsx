@@ -325,7 +325,7 @@ export default function Login() {
               ? "Signing in…"
               : hostedWorkspace && !selectedDemo
                 ? "Link existing Factory account"
-                : "Sign In"}
+                : "Sign in"}
           </Button>
         </form>
       )}
