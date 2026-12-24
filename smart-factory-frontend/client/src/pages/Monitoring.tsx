@@ -414,24 +414,26 @@ export default function Monitoring() {
                     <StatusBadge status={d.observedStatus} />
                   </div>
                   <div>{renderValues(d.id)}</div>
-                  <div className="space-y-1 text-xs lg:col-span-3">
-                    <p>
-                      <SampleReported value={r?.timestamp} />
-                    </p>
-                    <ObservationValidity reading={r} />
-                    <p className="capitalize text-muted-foreground">
-                      {String(r?.integration?.mode ?? "unknown")} · Quality:{" "}
-                      {String(r?.integration?.sourceQuality ?? "unknown")}
-                    </p>
-                    {!!r?.integration?.evidence && (
-                      <p className="text-muted-foreground">
-                        {String(
-                          (r.integration.evidence as { reason?: string })
-                            .reason ?? "eligible acquisition",
-                        ).replaceAll("_", " ")}
+                  {r && (
+                    <div className="space-y-1 text-xs lg:col-span-3">
+                      <p>
+                        <SampleReported value={r?.timestamp} />
                       </p>
-                    )}
-                  </div>
+                      <ObservationValidity reading={r} />
+                      <p className="capitalize text-muted-foreground">
+                        {String(r?.integration?.mode ?? "unknown")} · Quality:{" "}
+                        {String(r?.integration?.sourceQuality ?? "unknown")}
+                      </p>
+                      {!!r?.integration?.evidence && (
+                        <p className="text-muted-foreground">
+                          {String(
+                            (r.integration.evidence as { reason?: string })
+                              .reason ?? "eligible acquisition",
+                          ).replaceAll("_", " ")}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </article>
               );
             })}

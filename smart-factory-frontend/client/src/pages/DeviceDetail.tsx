@@ -376,7 +376,7 @@ export default function DeviceDetail({
                       setLocation(`/inventory/asset:${a.id}/overview`)
                     }
                   >
-                    <Layers className="mr-2 h-4 w-4" />
+                    <Layers className="h-4 w-4" />
                     {a.name} · AAS
                   </Button>
                 ))}
@@ -533,7 +533,7 @@ export default function DeviceDetail({
                 telemetry through this gateway.
               </p>
             ) : (
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {connectedAssets.map((connectedAsset) =>
                   (() => {
                     const connectionSeenAt = connectedAsset.lastSeen
@@ -549,7 +549,7 @@ export default function DeviceDetail({
                         onClick={() =>
                           setLocation(`/assets/${connectedAsset.id}/aas`)
                         }
-                        className="rounded-lg border border-primary/25 bg-card p-4 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="min-w-0 rounded-lg border bg-card p-4 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">

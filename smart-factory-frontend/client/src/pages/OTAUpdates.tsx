@@ -72,34 +72,31 @@ export default function OTAUpdates() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <PageHeader
-          title="Firmware & updates"
-          description="Firmware inventory and recorded rollout history."
-        />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            if (demo) {
-              void showcase.refetch();
-              return;
-            }
-            void Promise.all([
-              deploymentsQuery.refetch(),
-              firmwareQuery.refetch(),
-              devicesQuery.refetch(),
-              capability.refetch(),
-            ]);
-          }}
-          disabled={loading}
-        >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </Button>
-      </div>
+      <PageHeader
+        title="Firmware & updates"
+        description="Firmware inventory and recorded rollout history."
+        action={
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (demo) {
+                void showcase.refetch();
+                return;
+              }
+              void Promise.all([
+                deploymentsQuery.refetch(),
+                firmwareQuery.refetch(),
+                devicesQuery.refetch(),
+                capability.refetch(),
+              ]);
+            }}
+            disabled={loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        }
+      />
 
       {demo && (
         <p className="rounded-md border border-info/40 bg-info/5 p-3 text-sm">
@@ -256,7 +253,7 @@ export default function OTAUpdates() {
                       <TableCell>
                         {new Date(deployment.createdAt).toLocaleString()}
                       </TableCell>
-                      <TableCell className="max-w-sm whitespace-normal text-sm text-muted-foreground">
+                      <TableCell className="min-w-64 max-w-sm whitespace-normal text-sm text-muted-foreground">
                         {deployment.errorMessage ??
                           "No device acknowledgement is stored."}
                       </TableCell>

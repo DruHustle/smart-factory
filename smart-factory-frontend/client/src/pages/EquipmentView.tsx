@@ -24,6 +24,7 @@ const EquipmentBindingEditor = lazy(() =>
   })),
 );
 import { trpc } from "@/lib/trpc";
+import { PageHeader } from "@/components/workspace/Primitives";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -134,12 +135,10 @@ export default function EquipmentView({
           </p>
         )}
       {!embedded && (
-        <div>
-          <h1 className="text-2xl font-bold">Equipment view</h1>
-          <p className="text-muted-foreground">
-            Local equipment, components, observations and saved work
-          </p>
-        </div>
+        <PageHeader
+          title="Equipment view"
+          description="Local equipment, components, observations and saved work."
+        />
       )}
       {notice && <p role="status">{notice}</p>}
       {!embedded && (
@@ -472,7 +471,7 @@ function LocalWorkspace({
       <CardContent className="flex flex-col gap-2">
         <Input
           aria-label="Search BOM"
-          placeholder="Search assembly / BOM"
+          placeholder="Find a part"
           value={componentSearch}
           onChange={(e) => setComponentSearch(e.target.value)}
         />

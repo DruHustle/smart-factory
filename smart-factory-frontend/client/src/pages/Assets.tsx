@@ -54,8 +54,8 @@ export default function Assets() {
           <p className="text-muted-foreground">Manage asset identity, AAS data, and connections.</p>
         </div>
         {canViewEngineering(user?.role) && <div className="flex flex-wrap gap-2">
-          <Button className="flex-1 sm:flex-none" variant="outline" onClick={() => window.location.assign("/api/assets/export/automationml")}><Download className="mr-2 h-4 w-4" />Export AutomationML</Button>
-          <Button className="flex-1 sm:flex-none" onClick={() => { setEditingAsset(undefined); setCreateOpen(true); }}><Plus className="mr-2 h-4 w-4" />Create Asset</Button>
+          <Button className="flex-1 sm:flex-none" variant="outline" onClick={() => window.location.assign("/api/assets/export/automationml")}><Download className="h-4 w-4" />Export AutomationML</Button>
+          <Button className="flex-1 sm:flex-none" onClick={() => { setEditingAsset(undefined); setCreateOpen(true); }}><Plus className="h-4 w-4" />Create Asset</Button>
         </div>}
       </div>
 
@@ -95,9 +95,9 @@ export default function Assets() {
                   <TableCell className="whitespace-nowrap">v{asset.aasVersion}</TableCell>
                   {canViewEngineering(user?.role) && <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      {!asset.isDemo && !asset.aasxImported && <Button size="sm" variant="outline" aria-label={`Edit ${asset.name}`} onClick={() => { setEditingAsset(asset); setCreateOpen(true); }}><Pencil className="mr-2 h-4 w-4" />Edit</Button>}
-                      <Button size="sm" aria-label={`Open ${asset.name}`} onClick={() => setLocation(`/assets/${asset.id}/aas`)}><Layers className="mr-2 h-4 w-4" />Open</Button>
-                      {user?.role === "admin" && !asset.isDemo && <Button size="sm" variant="destructive" aria-label={`Delete ${asset.name}`} onClick={() => setDeletingAsset(asset)}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>}
+                      {!asset.isDemo && !asset.aasxImported && <Button size="sm" variant="outline" aria-label={`Edit ${asset.name}`} onClick={() => { setEditingAsset(asset); setCreateOpen(true); }}><Pencil className="h-4 w-4" />Edit</Button>}
+                      <Button size="sm" aria-label={`Open ${asset.name}`} onClick={() => setLocation(`/assets/${asset.id}/aas`)}><Layers className="h-4 w-4" />Open</Button>
+                      {user?.role === "admin" && !asset.isDemo && <Button size="sm" variant="destructive" aria-label={`Delete ${asset.name}`} onClick={() => setDeletingAsset(asset)}><Trash2 className="h-4 w-4" />Delete</Button>}
                     </div>
                   </TableCell>}
                 </TableRow>)}</TableBody>

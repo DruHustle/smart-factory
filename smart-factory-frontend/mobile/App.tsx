@@ -2,18 +2,23 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Button,
+  BackHandler,
   Linking,
-  Pressable,
   ScrollView,
-  StyleSheet,
+  StatusBar,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { finish, start, register, registeredDestination, registrationReturn } from "./src/signin";
-import { title, queue, redirect } from "./src/config";
+import {
+  finish,
+  start,
+  register,
+  registeredDestination,
+  registrationReturn,
+} from "./src/signin";
+import { queue, redirect } from "./src/config";
 import {
   actionLabel,
   complete,
@@ -21,6 +26,7 @@ import {
   done,
   keyOf,
   list,
+  pageSize,
   SessionExpired,
   signOut,
   validKey,
@@ -28,13 +34,40 @@ import {
   type Item,
 } from "./src/api";
 
+import BrandLockup from "./src/BrandLockup";
+import Opening, { OpeningButton, OpeningLink } from "./src/Opening";
 import { OperatorRecords } from "./src/OperatorRecords";
+import { openingTheme, usePalette } from "./src/theme";
+import {
+  ActionButton,
+  BackLink,
+  Body,
+  Card,
+  Heading,
+  Notice,
+  RecordRow,
+  styles,
+  TabBar,
+  type Tab,
+} from "./src/ui";
+
+const accountLinks = [
+  {
+    label: "Recover account",
+    url: "https://portal.onesa.eu/account/security",
+  },
+  { label: "Delete account", url: "https://portal.onesa.eu/account/delete" },
+  { label: "Privacy", url: "https://onesa.eu/en/privacy" },
+];
 
 export default function App() {
-  const [pendingTier,setPendingTier]=useState<"user"|"admin"|null>(null);
+  const { colors, isDark } = usePalette();
+  const [tab, setTab] = useState<Tab>("actions");
+  const [pendingTier, setPendingTier] = useState<"user" | "admin" | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [destination, setDestination] = useState<string | null>(null);
   const [rows, setRows] = useState<Item[]>([]);
+  const [listed, setListed] = useState(false);
   const [record, setRecord] = useState<Detail | null>(null);
   const [outcome, setOutcome] = useState("");
   const [info, setInfo] = useState("");
@@ -69,13 +102,22 @@ export default function App() {
           setDestination(target);
           const callback = await start(target);
           if (callback) await receive(callback);
-        } finally { resumingRegistration.current = false; }
+        } finally {
+          resumingRegistration.current = false;
+        }
       } else if (url.startsWith(redirect + "?")) {
         const result = await finish(url);
         if (result) {
           setDestination(result.destination);
-          setPendingTier(result.accessPending ? result.administrator ? "admin" : "user" : null);
+          setPendingTier(
+            result.accessPending
+              ? result.administrator
+                ? "admin"
+                : "user"
+              : null,
+          );
           setToken(result.session);
+          setTab("actions");
           setInfo("");
         }
       } else {
@@ -87,6 +129,7 @@ export default function App() {
           validKey(key)
         ) {
           setDestination(key);
+          setTab("actions");
           setRecord(null);
           setOutcome("");
           setInfo("");
@@ -114,13 +157,17 @@ export default function App() {
     setInfo("");
     setRecord(null);
     setRows([]);
+    setListed(false);
     const load = async () => {
       if (destination) {
         const result = await detail(token, destination);
         if (active) setRecord(result);
       } else {
         const result = await list(token);
-        if (active) setRows(result);
+        if (active) {
+          setRows(result);
+          setListed(true);
+        }
       }
     };
     load()
@@ -133,7 +180,20 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [token, destination, refresh,pendingTier]);
+  }, [token, destination, refresh, pendingTier]);
+  function closeRecord() {
+    setDestination(null);
+    setOutcome("");
+  }
+  // On Android the back button closes an open record before it leaves the app.
+  useEffect(() => {
+    if (!token || pendingTier || tab !== "actions" || !destination) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeRecord();
+      return true;
+    });
+    return () => back.remove();
+  }, [token, pendingTier, tab, destination]);
   async function login() {
     if (submitting.current) return;
     submitting.current = true;
@@ -145,6 +205,27 @@ export default function App() {
     } catch (e) {
       safeError(e);
     } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  async function signUp(audience: "user" | "admin") {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setInfo("");
+    const opening = { returned: false };
+    registrationBrowser.current = opening;
+    try {
+      const url = await register(destination, audience);
+      // The second browser flow can start once registration closes.
+      registrationBrowser.current = null;
+      if (url || opening.returned) await receive(registrationReturn);
+    } catch (e) {
+      fail(e);
+    } finally {
+      if (registrationBrowser.current === opening)
+        registrationBrowser.current = null;
       submitting.current = false;
       setBusy(false);
     }
@@ -178,113 +259,259 @@ export default function App() {
       setInfo("Signed out on this device. The server session will expire.");
     }
   }
-  return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.safe}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.screen}
+  const openLink = (url: string) => {
+    Linking.openURL(url).catch(() =>
+      setInfo("This page could not be opened. Please try again."),
+    );
+  };
+  if (!token)
+    return (
+      <SafeAreaProvider>
+        <Opening
+          art={require("./assets/opening.jpg")}
+          theme={openingTheme}
+          lockup={
+            <BrandLockup
+              colors={{ text: openingTheme.text, brandSoft: "#FDBA8C" }}
+              size={30}
+            />
+          }
+          title="Your factory, in sharp focus."
+          lead={
+            destination
+              ? "Sign in to open the selected record."
+              : "Follow-up actions and equipment readings, right in your hand."
+          }
+          note="A Factory administrator approves your access before any equipment is shown."
+          links={
+            <>
+              <OpeningLink
+                theme={openingTheme}
+                role="button"
+                disabled={busy}
+                onPress={() => void signUp("admin")}
+              >
+                Request administrator access
+              </OpeningLink>
+              {accountLinks.map(({ label, url }) => (
+                <OpeningLink
+                  key={label}
+                  theme={openingTheme}
+                  onPress={() => openLink(url)}
+                >
+                  {label}
+                </OpeningLink>
+              ))}
+            </>
+          }
         >
-          <Text style={styles.brand}>{title}</Text>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {record?.item.title ?? queue}
-          </Text>
           {!!info && (
-            <Text accessibilityLiveRegion="polite" style={styles.notice}>
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[
+                styles.body,
+                { color: openingTheme.text, fontWeight: "600" },
+              ]}
+            >
               {info}
             </Text>
           )}
-          {!token ? (
-            <View style={styles.section}>
-              <Text style={styles.body}>
-                Sign in to open{" "}
-                {destination
-                  ? "the selected record"
-                  : "your assigned workspace"}
-                .
-              </Text>
-              <Button
-                title="Sign in"
-                onPress={login}
+          <OpeningButton
+            theme={openingTheme}
+            disabled={busy}
+            busy={busy}
+            onPress={() => void login()}
+          >
+            {busy ? "Contacting Onesa…" : "Sign in"}
+          </OpeningButton>
+          <OpeningButton
+            theme={openingTheme}
+            kind="secondary"
+            disabled={busy}
+            onPress={() => void signUp("user")}
+          >
+            Create account
+          </OpeningButton>
+        </Opening>
+      </SafeAreaProvider>
+    );
+  return (
+    <SafeAreaProvider>
+      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+      <SafeAreaView
+        edges={["top", "left", "right"]}
+        style={{ flex: 1, backgroundColor: colors.canvas }}
+      >
+        <ScrollView
+          // A new screen starts at its top.
+          key={tab + (destination ?? "")}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 14,
+            paddingBottom: 32,
+            gap: 16,
+            maxWidth: 720,
+            width: "100%",
+            alignSelf: "center",
+          }}
+        >
+          <BrandLockup colors={colors} />
+          {!!info && <Notice colors={colors}>{info}</Notice>}
+          {pendingTier ? (
+            <>
+              <Heading colors={colors} level="title">
+                Waiting for approval
+              </Heading>
+              <Card colors={colors}>
+                <Body colors={colors}>
+                  {pendingTier === "admin"
+                    ? "You’re signed in with an administrator account."
+                    : "You’re signed in."}
+                </Body>
+                <Body colors={colors}>
+                  A Factory administrator must approve access to this factory
+                  before its records are available.
+                </Body>
+                <Body colors={colors} muted>
+                  Once you are approved, sign out and sign in again to open your
+                  records.
+                </Body>
+              </Card>
+              <ActionButton colors={colors} onPress={() => void logout()}>
+                Sign out
+              </ActionButton>
+              {accountLinks.map(({ label, url }) => (
+                <ActionButton
+                  key={label}
+                  colors={colors}
+                  secondary
+                  onPress={() => openLink(url)}
+                >
+                  {label}
+                </ActionButton>
+              ))}
+            </>
+          ) : tab === "telemetry" ? (
+            <OperatorRecords session={token} colors={colors} onExpired={fail} />
+          ) : tab === "account" ? (
+            <>
+              <Heading colors={colors} level="title">
+                Your account
+              </Heading>
+              <Body colors={colors} muted>
+                You’re signed in with your Onesa account. These pages open in
+                your browser.
+              </Body>
+              {accountLinks.map(({ label, url }) => (
+                <ActionButton
+                  key={label}
+                  colors={colors}
+                  secondary
+                  onPress={() => openLink(url)}
+                >
+                  {label}
+                </ActionButton>
+              ))}
+              <ActionButton
+                colors={colors}
                 disabled={busy}
-              />
-              {(["user","admin"] as const).map(audience=><Button key={audience}
-                title={audience==="admin"?"Request administrator access":"Sign up"}
-                disabled={busy}
-                onPress={async () => {
-                  if (submitting.current) return;
-                  submitting.current = true; setBusy(true);
-                  const opening = { returned: false };
-                  registrationBrowser.current = opening;
-                  try {
-                    const url = await register(destination,audience);
-                    // The second browser flow can start once registration closes.
-                    registrationBrowser.current = null;
-                    if (url || opening.returned) await receive(registrationReturn);
-                  } catch (e) { fail(e); }
-                  finally {
-                    if (registrationBrowser.current === opening) registrationBrowser.current = null;
-                    submitting.current = false; setBusy(false);
-                  }
-                }}
-              />)}
-            </View>
-          ) : pendingTier ? (
-            <View style={styles.section}>
-              <Text>{pendingTier==="admin"?"You’re signed in with an administrator account.":"You’re signed in."}</Text>
-              <Text>A Factory administrator must approve access to this factory before its records are available.</Text>
-              <Button title="Sign out" onPress={logout}/>
-            </View>
+                onPress={() => void logout()}
+              >
+                Sign out
+              </ActionButton>
+            </>
           ) : (
-            <View style={styles.section}>
+            <>
+              {destination ? (
+                <BackLink colors={colors} onPress={closeRecord}>
+                  {"Back to " + queue.toLowerCase()}
+                </BackLink>
+              ) : null}
+              <Heading colors={colors} level="title">
+                {destination
+                  ? (record?.item.title ?? "Incident action")
+                  : queue}
+              </Heading>
               {!destination && (
-                <OperatorRecords session={token} onError={fail} />
+                <Body colors={colors} muted>
+                  Open follow-up actions, the earliest due date first.
+                </Body>
               )}
-              {destination && (
-                <Button
-                  title={"Back to " + queue.toLowerCase()}
-                  onPress={() => {
-                    setDestination(null);
-                    setOutcome("");
-                  }}
+              {busy && (
+                <ActivityIndicator
+                  accessibilityLabel="Loading"
+                  color={colors.brand}
+                  style={{ paddingVertical: 24 }}
                 />
               )}
-              {busy && <ActivityIndicator accessibilityLabel="Loading" />}
               {!destination &&
                 rows.map((row) => (
-                  <Pressable
-                    accessibilityRole="button"
+                  <RecordRow
                     key={keyOf(row)}
-                    style={styles.card}
+                    colors={colors}
+                    title={row.title}
+                    note={row.summary}
                     onPress={() => {
                       setRecord(null);
                       setDestination(keyOf(row));
                       setOutcome("");
                     }}
-                  >
-                    <Text style={styles.name}>{row.title}</Text>
-                    <Text style={styles.body}>{row.summary}</Text>
-                  </Pressable>
+                  />
                 ))}
-              {!destination && !busy && !info && !rows.length && (
-                <Text style={styles.body}>No records in this queue.</Text>
+              {!destination && rows.length === pageSize && (
+                <Body colors={colors} muted small>
+                  {`Showing the first ${pageSize} open actions. Open Onesa Factory on the web to see the rest.`}
+                </Body>
               )}
-              {record && (
-                <View style={styles.section}>
-                  <Text style={styles.body}>{record.item.summary}</Text>
+              {!busy && !info && (destination ? !record : !listed) && (
+                <Card colors={colors}>
+                  <Body colors={colors}>
+                    {destination
+                      ? "This action could not be loaded. Refresh to try again."
+                      : "Your actions could not be loaded. Refresh to try again."}
+                  </Body>
+                </Card>
+              )}
+              {!destination && !busy && listed && !rows.length && (
+                <Card colors={colors}>
+                  <Body colors={colors}>
+                    No open actions. New ones appear here when an incident needs
+                    follow-up.
+                  </Body>
+                </Card>
+              )}
+              {destination && record && (
+                <>
+                  <Body colors={colors} muted>
+                    {record.item.summary}
+                  </Body>
                   {!done(record.item) && (
-                    <>
-                      <Text style={styles.name}>Observed outcome</Text>
+                    <Card colors={colors}>
+                      <Heading colors={colors}>Observed outcome</Heading>
+                      <Body colors={colors} muted small>
+                        Describe what you found and what you did. It is saved
+                        with this action.
+                      </Body>
                       <TextInput
                         accessibilityLabel="Observed outcome"
-                        style={styles.input}
+                        style={[
+                          styles.input,
+                          {
+                            color: colors.text,
+                            backgroundColor: colors.canvas,
+                            borderColor: colors.muted,
+                          },
+                        ]}
+                        selectionColor={colors.brand}
                         value={outcome}
                         onChangeText={setOutcome}
                         multiline
                         maxLength={1000}
                       />
-                      <Button
-                        title={actionLabel}
+                      <ActionButton
+                        colors={colors}
                         disabled={busy || !outcome.trim()}
                         onPress={() =>
                           Alert.alert(actionLabel, record.item.title, [
@@ -292,61 +519,60 @@ export default function App() {
                             { text: "Confirm", onPress: () => void save() },
                           ])
                         }
-                      />
-                    </>
+                      >
+                        {actionLabel}
+                      </ActionButton>
+                    </Card>
                   )}
-                  <Text style={styles.name}>History</Text>
-                  {record.history.map((a, i) => (
-                    <Text key={i} style={styles.body}>
-                      {a}
-                    </Text>
-                  ))}
-                </View>
+                  <Card colors={colors}>
+                    <Heading colors={colors}>Actions on this incident</Heading>
+                    {record.history.map((entry, i) => (
+                      <View
+                        key={i}
+                        style={
+                          i > 0 && {
+                            borderTopWidth: 1,
+                            borderColor: colors.border,
+                            paddingTop: 12,
+                          }
+                        }
+                      >
+                        <Body colors={colors}>{entry}</Body>
+                      </View>
+                    ))}
+                  </Card>
+                </>
               )}
-              <Button
-                title="Refresh"
+              <ActionButton
+                colors={colors}
+                secondary
                 disabled={busy}
                 onPress={() => setRefresh((n) => n + 1)}
-              />
-              <Button title="Sign out" disabled={busy} onPress={logout} />
-            </View>
+              >
+                Refresh
+              </ActionButton>
+            </>
           )}
         </ScrollView>
+        {!pendingTier && (
+          <SafeAreaView
+            edges={["bottom"]}
+            style={{ backgroundColor: colors.surface }}
+          >
+            <TabBar
+              colors={colors}
+              current={tab}
+              onSelect={(next) => {
+                // The current tab again returns to its list, unless an outcome is being written.
+                if (next === tab && next === "actions" && !outcome.trim())
+                  closeRecord();
+                setInfo("");
+                setTab(next);
+              }}
+            />
+          </SafeAreaView>
+        )}
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f3f6f7" },
-  screen: {
-    padding: 22,
-    gap: 16,
-    maxWidth: 760,
-    width: "100%",
-    alignSelf: "center",
-  },
-  section: { gap: 14 },
-  brand: { fontSize: 16, color: "#315b62", fontWeight: "600" },
-  heading: { fontSize: 34, color: "#16272e", fontWeight: "700" },
-  body: { fontSize: 17, lineHeight: 25, color: "#30464e" },
-  name: { fontSize: 19, fontWeight: "600", color: "#183740" },
-  notice: { fontSize: 16, color: "#753923" },
-  card: {
-    backgroundColor: "#fff",
-    padding: 18,
-    gap: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#bdcdd0",
-  },
-  input: {
-    fontSize: 17,
-    minHeight: 88,
-    borderColor: "#637f85",
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: 12,
-    backgroundColor: "#fff",
-  },
-});

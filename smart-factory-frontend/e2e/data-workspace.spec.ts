@@ -1243,7 +1243,7 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole("button", { name: "Request approval", exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
     expect(
       (await page.context().cookies()).some(

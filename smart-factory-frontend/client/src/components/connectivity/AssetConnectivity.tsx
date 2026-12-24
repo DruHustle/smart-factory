@@ -89,7 +89,7 @@ export function AssetConnectivity({ assetId }: { assetId: string }) {
             >
               <div>
                 <h3 className="break-words text-sm font-medium">{tag.name}</h3>
-                <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
                   {tag.tagId}
                   {tag.property ? ` · ${tag.property}` : ""}
                 </p>

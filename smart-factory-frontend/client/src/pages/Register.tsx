@@ -1,32 +1,20 @@
-/**
- * Register Page Component
- * * Professional registration interface matching IMSOP design.
- * Matches the Login page UI exactly.
- */
+/** Registration: an Onesa account when hosted, an approval request locally. */
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardDescription,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Lock,
-  Mail,
-  User,
-  Eye,
-  EyeOff,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Lock, Mail, User, Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { userFacingApiError } from "@/lib/errors";
 import { FirstAdministratorHelp } from "@/components/FirstAdministratorHelp";
-import { hostedWorkspace, identityRegistration, rememberRegistration } from "@/lib/portal-account";
-import { OnesaLockup } from "@/components/OnesaLockup";
+import {
+  hostedWorkspace,
+  identityRegistration,
+  rememberRegistration,
+} from "@/lib/portal-account";
+import { EntryShell } from "@/components/EntryShell";
 
 const REQUESTED_ROLES = [
   "Administrator",
@@ -35,18 +23,6 @@ const REQUESTED_ROLES = [
   "Viewer",
 ] as const;
 type RequestedRole = (typeof REQUESTED_ROLES)[number];
-
-function RegistrationShell({ children }: { children: ReactNode }) {
-  return (
-    <main
-      data-theme-scope="fixed-dark"
-      className="dark relative flex min-h-screen items-center justify-center bg-background text-foreground bg-[url('/images/industrial-blur-bg.webp')] bg-cover bg-center p-4 sm:p-6"
-    >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      {children}
-    </main>
-  );
-}
 
 export default function Register() {
   const policy = trpc.auth.registrationPolicy.useQuery();
@@ -117,359 +93,321 @@ export default function Register() {
     }
   };
 
-  if (hostedWorkspace) return (
-    <RegistrationShell>
-      <Card className="relative z-10 w-full max-w-md">
-        <CardHeader className="space-y-2">
-          <OnesaLockup className="mb-2" />
-          <h1 className="text-2xl font-bold">Create your account</h1>
-          <CardDescription>
+  if (hostedWorkspace)
+    return (
+      <EntryShell>
+        <div className="entry-heading">
+          <h1>Create your account</h1>
+          <p>
             You sign up with an Onesa account. A Factory administrator then
             approves the access your work needs.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <section aria-labelledby="join-workspace" className="space-y-2">
-            <h2 id="join-workspace" className="font-semibold">Join your factory’s workspace</h2>
-            <p className="text-sm text-muted-foreground">
+          </p>
+        </div>
+        <section aria-labelledby="join-workspace" className="grid gap-3">
+          <div>
+            <h2 id="join-workspace">Join your factory’s workspace</h2>
+            <p className="text-muted-foreground">
               For operators, technicians and engineers whose factory already
               uses Onesa Factory.
             </p>
-            <Button asChild className="w-full">
-              <a href={identityRegistration("user")} onClick={rememberRegistration}>Sign up</a>
-            </Button>
-          </section>
-          <section aria-labelledby="set-up-workspace" className="space-y-2 border-t border-border pt-5">
-            <h2 id="set-up-workspace" className="font-semibold">Set up Onesa Factory for your company</h2>
-            <p className="text-sm text-muted-foreground">
+          </div>
+          <Button asChild data-entry="primary">
+            <a
+              href={identityRegistration("user")}
+              onClick={rememberRegistration}
+            >
+              Sign up
+            </a>
+          </Button>
+        </section>
+        <section
+          aria-labelledby="set-up-workspace"
+          className="grid gap-3 border-t border-white/15 pt-6"
+        >
+          <div>
+            <h2 id="set-up-workspace">Set up Onesa Factory for your company</h2>
+            <p className="text-muted-foreground">
               For the person who will manage access for this factory. Requests
               are reviewed before administrator access is granted.
             </p>
-            <Button asChild variant="outline" className="w-full">
-              <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-            </Button>
-          </section>
-          <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link>
-          </p>
-        </CardContent>
-      </Card>
-    </RegistrationShell>
-  );
+          </div>
+          <Button asChild variant="outline" data-entry="outline">
+            <a
+              href={identityRegistration("admin")}
+              onClick={rememberRegistration}
+            >
+              Request administrator access
+            </a>
+          </Button>
+        </section>
+        <p className="entry-links items-center">
+          Already have an account? <Link href="/login">Sign in</Link>
+        </p>
+      </EntryShell>
+    );
 
   if (!requestedRole)
     return (
-      <RegistrationShell>
-        <Card className="relative z-10 w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <div className="mb-4 flex justify-center">
-              <OnesaLockup size="lg" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-wide">Choose a role</h1>
-            <CardDescription>
-              Select the role you need. An administrator reviews your request
-              and assigns access.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div
-              className="grid grid-cols-2 gap-2"
-              role="group"
-              aria-label="Requested role"
+      <EntryShell>
+        <div className="entry-heading">
+          <h1>Choose a role</h1>
+          <p>
+            Select the role you need. An administrator reviews your request and
+            assigns access.
+          </p>
+        </div>
+        <div
+          className="grid grid-cols-2 gap-3"
+          role="group"
+          aria-label="Requested role"
+        >
+          {REQUESTED_ROLES.map((role) => (
+            <Button
+              key={role}
+              type="button"
+              variant="outline"
+              data-entry="outline"
+              className="min-w-0 px-2"
+              onClick={() => setRequestedRole(role)}
             >
-              {REQUESTED_ROLES.map((role) => (
-                <Button
-                  key={role}
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() => setRequestedRole(role)}
-                >
-                  {role}
-                </Button>
-              ))}
-            </div>
-            <Button asChild variant="outline" className="w-full">
-            <a href={identityRegistration("admin")} onClick={rememberRegistration}>Request administrator access</a>
-          </Button>
-          <Button asChild variant="ghost" className="w-full">
-              <Link href="/login">Back to login</Link>
+              {role}
             </Button>
-          </CardContent>
-        </Card>
-      </RegistrationShell>
+          ))}
+        </div>
+        <nav aria-label="Account help" className="entry-links">
+          <a
+            href={identityRegistration("admin")}
+            onClick={rememberRegistration}
+          >
+            Request administrator access
+          </a>
+          <Link href="/login">Back to login</Link>
+        </nav>
+      </EntryShell>
     );
 
   if (policy.isLoading)
     return (
-      <RegistrationShell>
-        <Card className="relative z-10 w-full max-w-md">
-          <CardContent className="p-8">
-            <p role="status">Checking account registration…</p>
-          </CardContent>
-        </Card>
-      </RegistrationShell>
+      <EntryShell>
+        <p role="status">Checking account registration…</p>
+      </EntryShell>
     );
   if (!policy.data?.enabled)
     return (
-      <RegistrationShell>
-        <Card className="relative z-10 w-full max-w-md">
-          <CardHeader>
-            <h1 className="text-2xl font-semibold">Account access</h1>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p>
-              {policy.error
-                ? "Unable to check account registration. Try again shortly."
-                : "Ask your factory administrator to create your account."}
-            </p>
-            {policy.error && (
-              <Button
-                onClick={() => void policy.refetch()}
-                disabled={policy.isFetching}
-              >
-                {policy.isFetching ? "Checking…" : "Try again"}
-              </Button>
-            )}
-            <FirstAdministratorHelp />
-            <Button onClick={() => navigate("/login")}>Back to login</Button>
-          </CardContent>
-        </Card>
-      </RegistrationShell>
+      <EntryShell>
+        <div className="entry-heading">
+          <h1>Account access</h1>
+          <p>
+            {policy.error
+              ? "Unable to check account registration. Try again shortly."
+              : "Ask your factory administrator to create your account."}
+          </p>
+        </div>
+        {policy.error && (
+          <Button
+            data-entry="primary"
+            onClick={() => void policy.refetch()}
+            disabled={policy.isFetching}
+          >
+            {policy.isFetching ? "Checking…" : "Try again"}
+          </Button>
+        )}
+        <FirstAdministratorHelp />
+        <Button
+          variant="outline"
+          data-entry="outline"
+          onClick={() => navigate("/login")}
+        >
+          Back to login
+        </Button>
+      </EntryShell>
     );
 
   if (submitted)
     return (
-      <RegistrationShell>
-        <Card className="relative z-10 w-full max-w-md">
-          <CardHeader>
-            <h1 className="text-2xl font-semibold">Request received</h1>
-            <CardDescription>
-              For security, we give the same confirmation for every address. An
-              administrator will review eligible requests. You can sign in after
-              approval.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              This confirmation does not mean your account is active. Ask your
-              factory administrator to review your request in Administration →
-              Users & access. After approval, sign in with the password from
-              your original account request. Submitting the form again does not
-              change that password.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Your administrator can approve access without knowing your
-              password. Ask them to confirm when the review is complete; this
-              page does not confirm an approval email was sent.
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Already had an account? Registration does not change its password.
-              Use{" "}
-              <Link
-                href="/forgot-password"
-                className="text-primary hover:underline"
-              >
-                Forgot password
-              </Link>{" "}
-              to recover access.
-            </p>
-            <FirstAdministratorHelp />
-            <Button onClick={() => navigate("/login")}>Back to login</Button>
-          </CardContent>
-        </Card>
-      </RegistrationShell>
+      <EntryShell>
+        <div className="entry-heading">
+          <h1>Request received</h1>
+          <p>
+            For security, we give the same confirmation for every address. An
+            administrator will review eligible requests. You can sign in after
+            approval.
+          </p>
+        </div>
+        <div className="grid gap-3 text-muted-foreground">
+          <p>
+            This confirmation does not mean your account is active. Ask your
+            factory administrator to review your request in Administration →
+            Users & access. After approval, sign in with the password from your
+            original account request. Submitting the form again does not change
+            that password.
+          </p>
+          <p>
+            Your administrator can approve access without knowing your password.
+            Ask them to confirm when the review is complete; this page does not
+            confirm an approval email was sent.
+          </p>
+          <p>
+            Already had an account? Registration does not change its password.
+            Use{" "}
+            <Link
+              href="/forgot-password"
+              className="text-foreground underline underline-offset-4"
+            >
+              Forgot password
+            </Link>{" "}
+            to recover access.
+          </p>
+        </div>
+        <FirstAdministratorHelp />
+        <Button data-entry="primary" onClick={() => navigate("/login")}>
+          Back to login
+        </Button>
+      </EntryShell>
     );
 
   return (
-    <RegistrationShell>
-      {/* Dark Overlay - Matches Login Page */}
-
-      {/* Register Card */}
-      <Card className="w-full max-w-md relative z-10 animate-in fade-in zoom-in duration-500">
-        <CardHeader className="space-y-1 text-center">
-          <div className="mb-4 flex justify-center">
-            <OnesaLockup size="lg" />
+    <EntryShell>
+      <div className="entry-heading">
+        <h1>Request an account</h1>
+        <p>Need personal access? Register for administrator approval.</p>
+      </div>
+      <div className="entry-notice flex flex-wrap items-center justify-between gap-x-3">
+        <span>
+          Requested role: <strong>{requestedRole}</strong>
+        </span>
+        <span className="entry-links">
+          <button type="button" onClick={() => setRequestedRole(null)}>
+            Change role
+          </button>
+        </span>
+      </div>
+      <form onSubmit={handleRegister} className="grid gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="name">Full name</Label>
+          <div className="relative">
+            <User
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="name"
+              type="text"
+              autoComplete="name"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="pl-10"
+              required
+              minLength={2}
+              maxLength={255}
+            />
           </div>
-
-          {/* Title */}
-          <h1 className="text-2xl font-bold tracking-wide">
-            Request an account
-          </h1>
-
-          {/* Subtitle */}
-          <CardDescription className="text-muted-foreground">
-            Need personal access? Register for administrator approval.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2 text-sm">
-            <span>
-              Requested role: <strong>{requestedRole}</strong>
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setRequestedRole(null)}
-            >
-              Change role
-            </Button>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <div className="relative">
+            <Mail
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={320}
+              placeholder="name@factory.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="pl-10"
+              required
+            />
           </div>
-          {/* Registration Form */}
-          <form onSubmit={handleRegister} className="space-y-4">
-            {/* Full Name Field */}
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-foreground font-medium">
-                Full Name
-              </Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="name"
-                  type="text"
-                  autoComplete="name"
-                  placeholder="Enter your full name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="pl-10 bg-background/50 border-white/20 focus:border-primary"
-                  required
-                  minLength={2}
-                  maxLength={255}
-                />
-              </div>
-            </div>
-
-            {/* Email Field */}
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground font-medium">
-                Email
-              </Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={320}
-                  placeholder="name@factory.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 bg-background/50 border-white/20 focus:border-primary"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="organization">Factory or organization</Label>
-              <Input
-                id="organization"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-                minLength={2}
-                maxLength={255}
-                required
-                autoComplete="organization"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="job-title">Job title (optional)</Label>
-              <Input
-                id="job-title"
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                maxLength={
-                  255 - "Requested role: Administrator · Job title: ".length
-                }
-                autoComplete="organization-title"
-              />
-            </div>
-
-            {/* Password Field */}
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-foreground font-medium">
-                Password
-              </Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Create a secure password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-11 md:h-11 pl-10 pr-12 bg-background/50 border-white/20 focus:border-primary"
-                  minLength={12}
-                  maxLength={72}
-                  required
-                  aria-describedby="registration-password-guidance"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              <p
-                id="registration-password-guidance"
-                className="text-xs text-muted-foreground"
-              >
-                Use at least 12 characters. Passwords are limited to 72 UTF-8
-                bytes.
-              </p>
-            </div>
-
-            {/* Register Button - Matches Login Page Primary Glow */}
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-primary hover:bg-primary/80 text-primary-foreground shadow-[0_0_15px_var(--primary)] font-semibold"
-            >
-              {isLoading ? "Sending request..." : "Request approval"}
-            </Button>
-          </form>
-
-          {/* Toggle to Login */}
-          <div className="text-center text-sm">
-            <span className="text-muted-foreground">
-              Already have an account?{" "}
-            </span>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="organization">Factory or organization</Label>
+          <Input
+            id="organization"
+            value={organization}
+            onChange={(e) => setOrganization(e.target.value)}
+            minLength={2}
+            maxLength={255}
+            required
+            autoComplete="organization"
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="job-title">Job title (optional)</Label>
+          <Input
+            id="job-title"
+            value={jobTitle}
+            onChange={(e) => setJobTitle(e.target.value)}
+            maxLength={
+              255 - "Requested role: Administrator · Job title: ".length
+            }
+            autoComplete="organization-title"
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="password">Password</Label>
+          <div className="relative">
+            <Lock
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Create a secure password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pl-10 pr-12"
+              minLength={12}
+              maxLength={72}
+              required
+              aria-describedby="registration-password-guidance"
+            />
             <button
-              onClick={() => navigate("/login")}
-              className="text-primary hover:underline font-semibold"
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Sign In
+              {showPassword ? (
+                <EyeOff aria-hidden="true" className="size-4" />
+              ) : (
+                <Eye aria-hidden="true" className="size-4" />
+              )}
             </button>
           </div>
-
-          <FirstAdministratorHelp />
-
-          {/* Footer - Matches Login Page */}
-          <div className="mt-6 text-center text-xs text-muted-foreground space-y-1">
-            <p>Protected by Onesa Factory Identity Service</p>
-            <p>v1.0.0-stable</p>
-          </div>
-        </CardContent>
-      </Card>
-    </RegistrationShell>
+          <p
+            id="registration-password-guidance"
+            className="text-sm text-muted-foreground"
+          >
+            Use 12 to 72 characters. Accented letters and emoji count as more
+            than one.
+          </p>
+        </div>
+        {error && (
+          <p role="alert" className="entry-notice">
+            {error}
+          </p>
+        )}
+        <Button type="submit" data-entry="primary" disabled={isLoading}>
+          {isLoading ? "Sending request…" : "Request approval"}
+        </Button>
+      </form>
+      <p className="entry-links items-center">
+        Already have an account?{" "}
+        <button type="button" onClick={() => navigate("/login")}>
+          Sign in
+        </button>
+      </p>
+      <FirstAdministratorHelp />
+    </EntryShell>
   );
 }

@@ -23,7 +23,7 @@ export function PassportCard({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground print:text-gray-700">
             EU Digital Product Passport
           </p>
-          <span className="rounded-full border bg-background px-3 py-1 text-[11px] font-medium print:text-black">
+          <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium print:text-black">
             {status}
           </span>
         </div>
@@ -75,11 +75,11 @@ export function PassportCard({
             <figcaption className="space-y-2 text-xs text-muted-foreground print:text-gray-700">
               <p>{qr.caption}</p>
               {qr.demo ? (
-                <p className="text-[10px]">
+                <p className="text-xs">
                   Portable demonstration · no sign-in required
                 </p>
               ) : (
-                <p className="break-all font-mono text-[10px]">{qr.value}</p>
+                <p className="break-all font-mono text-xs">{qr.value}</p>
               )}
             </figcaption>
           </figure>

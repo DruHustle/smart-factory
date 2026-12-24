@@ -1838,7 +1838,7 @@ export default function FactoryFloorScene({
           <span
             className={
               ready && unavailable > 0
-                ? "rounded-md border bg-background/90 px-2 py-1 text-[11px] text-muted-foreground"
+                ? "rounded-md border bg-background/90 px-2 py-1 text-xs text-muted-foreground"
                 : "sr-only"
             }
             role="status"
@@ -1996,7 +1996,7 @@ export default function FactoryFloorScene({
           />
           <p
             role="status"
-            className="pointer-events-none absolute left-3 right-3 top-3 w-fit rounded-md border bg-background/95 px-2 py-1 text-[11px] text-muted-foreground"
+            className="pointer-events-none absolute left-3 right-3 top-3 w-fit rounded-md border bg-background/95 px-2 py-1 text-xs text-muted-foreground"
           >
             3D unavailable on this device · Showing floor plan
           </p>

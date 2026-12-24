@@ -99,7 +99,7 @@ export function OverviewInfrastructure() {
                 );
               })}
             </ul>
-            <p className="mt-2 text-[10px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               {snapshot.synthetic
                 ? "Simulated infrastructure"
                 : snapshot.stale

@@ -1,0 +1,421 @@
+/* Onesa Factory outside the workspace: opening page, sign-in frame and welcome tour.
+   opening.css is shared by every Onesa web product; only its colours change here. */
+.opening,
+.entry {
+  --opening-ink: #0c1322;
+  --opening-accent: #ff8c42;
+  --opening-on-accent: #1d0f05;
+  --opening-text: #fbf8f4;
+  --opening-soft: #dcdbdc;
+}
+/* At 200% text on a narrow phone the copy wraps inside the page instead of being cut off. */
+.opening {
+  --opening-gutter: max(
+    min(clamp(1.25rem, 5vw, 4.5rem), 6.25vw),
+    calc((100% - 84rem) / 2)
+  );
+  grid-template-columns: minmax(0, 1fr);
+}
+.opening .opening-primary {
+  min-width: min(10rem, 100%);
+}
+@media (max-width: 47.99rem) {
+  .opening-copy h1 {
+    font-size: min(clamp(2.5rem, 12.2vw, 3.75rem), 21vw);
+  }
+}
+/* On a tablet the note wraps before it reaches the bright conveyor. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .opening-copy > small {
+    max-width: 24rem;
+  }
+}
+.opening-lockup {
+  --onesa-lockup-size: min(clamp(1.6rem, 1.3rem + 1vw, 2rem), 12vw);
+  --onesa-lockup-ink: #fbf8f4;
+  --onesa-lockup-product: #fdba8c;
+}
+.opening-lockup .onesa-lockup__mark {
+  background: #ff8c42;
+  color: #1d0f05;
+}
+.opening-bar button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--opening-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 550;
+}
+.opening-bar button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* Sign-in, registration, recovery and approval: artwork beside the form. */
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--opening-ink);
+  color: var(--opening-text);
+}
+.entry-visual {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  overflow: hidden;
+  padding: clamp(2rem, 4vw, 3.5rem);
+}
+.entry-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+/* Shade above the artwork, below the text. */
+.entry-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px -1px;
+  z-index: -1;
+  background:
+    linear-gradient(
+      rgb(12 19 34 / 0.92),
+      rgb(12 19 34 / 0.78) 7rem,
+      transparent 17rem
+    ),
+    linear-gradient(transparent 48%, rgb(12 19 34 / 0.82) 78%, #0c1322),
+    linear-gradient(90deg, transparent 82%, #0c1322);
+}
+.entry-visual h1 {
+  font-size: inherit;
+  line-height: 1;
+}
+.entry-line {
+  max-width: 10ch;
+  font-size: clamp(2.75rem, 1rem + 3.6vw, 4.75rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.entry-panel {
+  display: grid;
+  align-items: center;
+  padding: 2.5rem clamp(1.5rem, 6vw, 6rem);
+}
+.entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 27rem;
+  margin-inline: auto;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.entry-heading {
+  display: grid;
+  gap: 0.5rem;
+}
+.entry-heading h1,
+.entry-heading h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.entry-form h2:not(.entry-heading h2) {
+  font-size: 1.0625rem;
+}
+.entry-heading p,
+.entry-form .text-muted-foreground {
+  color: var(--opening-soft);
+}
+.entry-form [data-slot="button"] {
+  min-height: 3rem;
+  height: auto;
+  white-space: normal;
+  border-radius: 999px;
+  padding-block: 0.625rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+/* Four short role names stay on one row, down to 320px. */
+.entry-form .entry-demo [data-slot="button"] {
+  font-size: 0.875rem;
+}
+.entry-form [data-slot="button"][data-entry="primary"] {
+  min-height: 3.375rem;
+  background: var(--opening-accent);
+  color: var(--opening-on-accent);
+  font-weight: 650;
+}
+.entry-form [data-slot="button"][data-entry="primary"]:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.entry-form [data-slot="button"][data-entry="outline"] {
+  border: 1px solid rgb(251 248 244 / 0.5);
+  background: transparent;
+}
+.entry-form [data-slot="button"][data-entry="outline"]:hover:not(:disabled) {
+  background: rgb(251 248 244 / 0.1);
+}
+.entry-form [data-slot="input"] {
+  height: 3rem;
+  border-color: #7f8ea6;
+  border-radius: 0.75rem;
+  background: #151f35;
+  font-size: 1rem;
+}
+.entry-form [data-slot="label"] {
+  font-size: 0.9375rem;
+}
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+.entry-links a,
+.entry-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--opening-text);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(251 248 244 / 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.entry-links a:hover,
+.entry-links button:hover {
+  text-decoration-color: currentColor;
+}
+.entry-notice {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #1a263f;
+  font-size: 0.9375rem;
+}
+.entry-notice[role="alert"] {
+  background: #43202a;
+  color: #ffe3e3;
+}
+.entry-visual :focus-visible,
+.entry-links :focus-visible,
+.entry-form [data-slot="button"]:focus-visible {
+  outline: 3px solid var(--opening-text);
+  outline-offset: 3px;
+}
+@media (max-width: 63.99rem) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .entry-visual {
+    min-height: clamp(10.5rem, 30svh, 20rem);
+    padding: min(1.25rem, 6.25vw);
+    gap: 1rem;
+  }
+  .entry-art {
+    object-position: 50% 42%;
+  }
+  .entry-visual::before {
+    background:
+      linear-gradient(
+        rgb(12 19 34 / 0.9),
+        rgb(12 19 34 / 0.72) 4.5rem,
+        transparent 10rem
+      ),
+      linear-gradient(transparent 25%, rgb(12 19 34 / 0.85) 72%, #0c1322);
+  }
+  .entry-line {
+    max-width: none;
+    font-size: clamp(1.75rem, 8vw, 2.75rem);
+  }
+  .entry-panel {
+    align-items: start;
+    padding: 1rem min(1.25rem, 6.25vw) 2rem;
+  }
+  .entry-form {
+    gap: 1.25rem;
+  }
+}
+
+/* The welcome tour below the first view shares the opening's left edge. */
+.welcome-body {
+  padding: clamp(4rem, 9vw, 8rem)
+    max(min(clamp(1.25rem, 5vw, 4.5rem), 6.25vw), calc((100% - 84rem) / 2))
+    clamp(3rem, 6vw, 5rem);
+  font-size: 1rem;
+}
+.welcome-body > section + section {
+  margin-top: clamp(5rem, 10vw, 9rem);
+}
+.welcome-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+}
+.welcome-body h2 {
+  max-width: 15ch;
+  font-size: clamp(2.125rem, 1.2rem + 3vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.welcome-body h2:focus {
+  outline: none;
+}
+.welcome-heading p,
+.welcome-passport p {
+  max-width: 28rem;
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.welcome-shot {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.welcome-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.welcome-body figure > .welcome-shot {
+  box-shadow: 0 1.5rem 4rem rgb(23 35 58 / 0.14);
+}
+.welcome-body figcaption {
+  margin-top: 0.875rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.welcome-body a:not([data-slot="button"]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.welcome-body a:not([data-slot="button"]):hover {
+  text-decoration-thickness: 2px;
+}
+.welcome-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem);
+}
+.welcome-tools h3,
+.welcome-steps h3 {
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.welcome-tools h3 {
+  margin-top: 1.375rem;
+}
+.welcome-tools p,
+.welcome-steps p {
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+}
+.welcome-passport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+.welcome-passport h2 + p {
+  margin: 1.25rem 0 1rem;
+}
+.welcome-body .welcome-button {
+  height: auto;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.75rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: normal;
+}
+.welcome-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  counter-reset: step;
+}
+.welcome-steps li {
+  counter-increment: step;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--primary);
+}
+.welcome-steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--primary);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.welcome-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.75rem
+    max(min(clamp(1.25rem, 5vw, 4.5rem), 6.25vw), calc((100% - 84rem) / 2));
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.welcome-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+.welcome-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-underline-offset: 0.3em;
+}
+.welcome-footer a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+@media (max-width: 47.99rem) {
+  .welcome-passport {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .entry-art {
+    display: none;
+  }
+  .entry-form [data-slot="button"][data-entry="primary"] {
+    border: 1px solid ButtonText;
+  }
+}

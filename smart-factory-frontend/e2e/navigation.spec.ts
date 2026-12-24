@@ -108,7 +108,8 @@ async function checkLayout(
     expect(row.height).toBe(16);
     expect(row.stroke).toBe("1.75");
     expect(row.fill).toBe("none");
-    expect(row.font).toBe("12px");
+    // Destinations read at 14px; the capital group headings stay at 12px.
+    expect(row.font).toBe(row.heading ? "12px" : "14px");
     expect(row.weight).toBe("500");
     expect(row.line).toBe("16px");
     // Chromium serializes zero tracking as the CSS keyword "normal".

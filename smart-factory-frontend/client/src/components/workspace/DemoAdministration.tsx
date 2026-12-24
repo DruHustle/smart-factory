@@ -19,19 +19,23 @@ export function DemoAdministration({ section }: { section: string }) {
       <PageHeader
         title="Administration"
         description="Read-only examples of access, integration and audit workflows."
+        action={
+          <Button asChild>
+            <Link href="/sandbox?tab=administration">
+              Try editable demo administration
+            </Link>
+          </Button>
+        }
       />
-      <Badge variant="outline">
-        Authored simulation · private configuration is hidden
-      </Badge>
-      <Button asChild>
-        <Link href="/sandbox?tab=administration">
-          Try editable demo administration
-        </Link>
-      </Button>
-      <p className="text-sm text-muted-foreground">
-        Use an individual engineering or administrator account on a private
-        installation to read private configuration or make changes.
-      </p>
+      <div className="space-y-2 rounded-lg border bg-card p-4">
+        <Badge variant="outline" className="shrink whitespace-normal text-left">
+          Authored simulation · private configuration is hidden
+        </Badge>
+        <p className="text-sm text-muted-foreground">
+          Use an individual engineering or administrator account on a private
+          installation to read private configuration or make changes.
+        </p>
+      </div>
       <SectionNav
         label="Administration sections"
         sections={sections}

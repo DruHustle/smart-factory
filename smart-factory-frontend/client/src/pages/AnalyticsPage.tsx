@@ -28,6 +28,13 @@ const fields = [
   "lifecycleStage",
 ] as const;
 type Group = (typeof fields)[number];
+const groupLabels: Record<Group, string> = {
+  assetType: "Asset type",
+  zone: "Zone",
+  location: "Location",
+  manufacturer: "Manufacturer",
+  lifecycleStage: "Lifecycle stage",
+};
 export default function AnalyticsPage() {
   const { id: factoryId } = useFactorySelection();
   const { user } = useAuth(),
@@ -242,7 +249,7 @@ export default function AnalyticsPage() {
                   >
                     {fields.map((v) => (
                       <option key={v} value={v}>
-                        {v.replace(/([A-Z])/g, " $1")}
+                        {groupLabels[v]}
                       </option>
                     ))}
                   </select>
@@ -372,7 +379,7 @@ export default function AnalyticsPage() {
             </Button>
           </div>
           <MetricComparison
-            title={`Observed ${metric} by ${groupBy}`}
+            title={`Observed ${metric} by ${groupLabels[groupBy].toLowerCase()}`}
             unit={canonicalUnits[metric]}
             items={Array.from(groups, ([name, group]) => ({
               name,

@@ -107,7 +107,10 @@ try {
         );
         await expect(
           page.getByLabel("Asset provenance and license"),
-        ).toContainText(asset.attribution);
+        ).toContainText(
+          // The page shows the product's current name in the bundled credit line.
+          asset.attribution.replaceAll("Smart Factory", "Onesa Factory"),
+        );
         await expect(
           page.getByRole("link", { name: "Pinned NVIDIA source" }),
         ).toHaveAttribute("href", asset.sourceUrl);

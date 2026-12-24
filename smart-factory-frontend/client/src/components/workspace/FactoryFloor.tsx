@@ -516,7 +516,7 @@ export function FactoryFloor({
       {schematic && (
         <>
           <div
-            className="flex flex-wrap items-center justify-between gap-1 border-b px-4 py-2 text-[11px] text-muted-foreground"
+            className="flex flex-wrap items-center justify-between gap-1 border-b px-4 py-2 text-xs text-muted-foreground"
             aria-label="Diagram source"
           >
             <span>
@@ -684,7 +684,7 @@ export function FactoryFloor({
         )}
         {!schematic && !insights && (
           <div
-            className="pointer-events-none absolute bottom-3 left-3 right-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background/95 px-2 py-1 text-[10px] text-muted-foreground"
+            className="pointer-events-none absolute bottom-3 left-3 right-3 flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-md border bg-background/95 px-2 py-1 text-xs text-muted-foreground"
             aria-label="Floor indicator legend"
           >
             {[
@@ -869,7 +869,7 @@ export function FactoryFloor({
           </div>
         </div>
       )}
-      <div className="floor-secondary flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-[11px] text-muted-foreground">
+      <div className="floor-secondary flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
         <span>
           {insights ? "Factory-wide insights" : schematic
             ? "Engineering schematic"

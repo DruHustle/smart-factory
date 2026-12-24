@@ -1,4 +1,5 @@
 import { origin } from "./config";
+import { actionSummary, statusLabel } from "./labels";
 
 export class SessionExpired extends Error {}
 export async function request(session: string, path: string, body?: unknown) {
@@ -11,7 +12,9 @@ export async function request(session: string, path: string, body?: unknown) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (response.status === 401)
-    throw new SessionExpired("Sign in again to reopen this record.");
+    throw new SessionExpired(
+      "Your session has ended. Sign in again to continue.",
+    );
   if (response.status === 403)
     throw Error("You do not have access to this action.");
   if (response.status === 404) throw Error("This record is unavailable.");
@@ -66,17 +69,18 @@ type Action = {
 const item = (a: Action): Item => ({
   id: a.id,
   title: a.title,
-  summary: [a.ownerName, a.status, a.dueDate].filter(Boolean).join(" · "),
+  summary: actionSummary(a),
   parent: a.incidentId,
   owner: a.ownerId,
   due: a.dueDate,
   version: a.version,
   state: a.status,
 });
+export const pageSize = 50;
 export async function list(session: string): Promise<Item[]> {
   const data = await trpc(session, "alerts.actionQueue", {
     page: 0,
-    pageSize: 50,
+    pageSize,
   });
   return data.items.map((a: Action) => item(a));
 }
@@ -102,7 +106,7 @@ export async function detail(session: string, key: string): Promise<Detail> {
     return {
       item: item(selected),
       history: data.items.map((a: Action & { outcome?: string }) =>
-        [a.title, a.status, a.outcome].filter(Boolean).join(" · "),
+        [a.title, statusLabel(a.status), a.outcome].filter(Boolean).join(" · "),
       ),
     };
   }

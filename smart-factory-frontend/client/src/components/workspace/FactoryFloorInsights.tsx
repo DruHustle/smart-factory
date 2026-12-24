@@ -113,7 +113,7 @@ function TelemetryPreview({
           <span className="block truncate text-sm font-semibold">
             {item.name}
           </span>
-          <span className="block truncate text-[11px] text-muted-foreground">
+          <span className="block truncate text-xs text-muted-foreground">
             {item.zone || item.location || "Unassigned"} · {metric} (
             {canonicalUnits[metric]})
           </span>
@@ -149,7 +149,7 @@ function TelemetryPreview({
           </span>
         )}
       </span>
-      <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <span className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {query.error
             ? "Source error"
@@ -786,7 +786,7 @@ function FactoryInfrastructure() {
                   </Link>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] text-muted-foreground">
+              <p className="mt-3 text-xs text-muted-foreground">
                 {access.data?.demoOnly
                   ? "Simulated security evidence."
                   : "Reported security evidence."}{" "}

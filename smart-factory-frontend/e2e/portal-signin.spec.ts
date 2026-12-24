@@ -24,7 +24,7 @@ test("Onesa sign-in carries a protected destination and keeps a useful retry aft
   await page.route("**/api/auth/onesa/start",async route=>{body=route.request().postDataJSON();await route.fulfill({status:503,json:{error:"unavailable"}});});
   await page.setViewportSize({width:320,height:844});
   await page.goto("/#/monitoring?asset=17");
-  const button=page.getByRole("button",{name:"Sign in",exact:true});await expect(button).toBeVisible();await button.click();
+  const button=page.getByRole("button",{name:"Sign in with Onesa",exact:true});await expect(button).toBeVisible();await button.click();
   await expect(page.getByText("Sign-in could not be completed. Check your details and try again.")).toBeVisible();
   expect(body.returnTo).toBe("#/monitoring?asset=17");await expect(button).toBeEnabled();
 });
@@ -36,7 +36,7 @@ test("a pending Portal account displays approval status, requests no factory rec
   await expect(page.getByText("member@example.test")).toBeVisible();
   expect(calls.filter(name=>!name.startsWith("auth."))).toEqual([]);
   await page.getByRole("button",{name:"Sign out",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Sign in",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Sign in with Onesa",exact:true})).toBeVisible();
   expect(calls).toContain("auth.logout");
 });
 

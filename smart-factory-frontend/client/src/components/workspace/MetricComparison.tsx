@@ -26,9 +26,11 @@ export function MetricComparison({
     >
       <figcaption className="font-semibold">{title}</figcaption>
       <p className="text-xs text-muted-foreground">
-        Showing up to 12 of {measured.length} measured groups. Shared zero
-        baseline · {unit} · mean of verified per-asset means, with equal asset
-        weight.
+        {measured.length > 12
+          ? `Showing 12 of ${measured.length} measured groups.`
+          : `Showing all ${measured.length} measured groups.`}{" "}
+        Shared zero baseline · {unit} · mean of verified per-asset means, with
+        equal asset weight.
       </p>
       <div
         aria-hidden

@@ -6,6 +6,7 @@ import { Search, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWorkspaceLocation } from "@/lib/hashLocation";
+import { sentenceCase } from "@/lib/labels";
 import { useDocumentActive } from "@/hooks/useDocumentActive";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { IncidentInvestigation } from "@/components/workspace/IncidentInvestigation";
@@ -106,9 +107,10 @@ export default function Alerts() {
     exportHistory = trpc.export.alertHistoryReport.useMutation(),
     context = `/alerts${params.size ? `?${params}` : ""}`,
     selectedParam = params.get("selected"),
-    selected = selectedParam === null
-      ? queue.data?.items[0]
-      : queue.data?.items.find((e) => e.id === Number(selectedParam));
+    selected =
+      selectedParam === null
+        ? queue.data?.items[0]
+        : queue.data?.items.find((e) => e.id === Number(selectedParam));
   const requested = params.get("return"),
     back =
       requested?.startsWith("/alerts?") ||
@@ -183,7 +185,7 @@ export default function Alerts() {
         onChange={(v) => update("status", v)}
       >
         {conditionSupported && (
-          <p className="text-xs text-muted-foreground">
+          <p className="max-w-4xl text-sm text-muted-foreground">
             Source condition comes from verified measurements. Acknowledgement
             and review completion are recorded separately. Open includes
             unfinished reviews and source conditions still recorded as active.
@@ -269,7 +271,7 @@ export default function Alerts() {
                 >
                   {["all", "critical", "warning", "info"].map((v) => (
                     <option key={v} value={v}>
-                      {v}
+                      {v === "all" ? "All severities" : sentenceCase(v)}
                     </option>
                   ))}
                 </select>
@@ -298,7 +300,7 @@ export default function Alerts() {
         </div>
         <p className="text-xs text-muted-foreground" role="status">
           {queue.data?.total ?? "…"} matching incidents ·{" "}
-          {severity === "all" ? "All severities" : severity} ·{" "}
+          {severity === "all" ? "All severities" : sentenceCase(severity)} ·{" "}
           {from || to ? "Selected dates" : "All recorded history"}
           {deviceId ? ` · Source device:${deviceId}` : ""}
           {factoryId ? " · Selected factory" : ""}

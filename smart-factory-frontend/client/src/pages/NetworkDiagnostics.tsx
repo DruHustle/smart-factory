@@ -25,6 +25,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDocumentActive } from "@/hooks/useDocumentActive";
 import { useWorkspaceLocation } from "@/lib/hashLocation";
+import { sentenceCase } from "@/lib/labels";
 import {
   networkSnapshot,
   networkScenarios,
@@ -66,9 +67,9 @@ function TimingGraph({
             dataKey="at"
             tickFormatter={(s) => String(s).slice(11, 19)}
             minTickGap={40}
-            tick={{ fontSize: 10 }}
+            tick={{ fontSize: 12 }}
           />
-          <YAxis tick={{ fontSize: 10 }} />
+          <YAxis tick={{ fontSize: 12 }} />
           <Tooltip labelFormatter={(s) => `${s} UTC`} />
           {!clock && deadline != null && (
             <ReferenceLine
@@ -253,7 +254,7 @@ export default function NetworkDiagnostics() {
           >
             {networkScenarios.map((s) => (
               <option key={s} value={s}>
-                {s.replaceAll("-", " ")}
+                {sentenceCase(s)}
               </option>
             ))}
           </select>
@@ -391,7 +392,9 @@ export default function NetworkDiagnostics() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <Radio className="size-5 text-info" />
-                          <Badge variant="outline">{component.health}</Badge>
+                          <Badge variant="outline">
+                            {sentenceCase(component.health)}
+                          </Badge>
                         </div>
                         <h3 className="mt-3 break-words text-sm font-semibold">
                           {component.name}
@@ -409,7 +412,7 @@ export default function NetworkDiagnostics() {
                               <strong className="text-xs font-medium">
                                 {fn.name}
                               </strong>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 {fn.inputs.length} inputs · {fn.outputs.length}{" "}
                                 outputs
                               </p>
@@ -441,7 +444,9 @@ export default function NetworkDiagnostics() {
                                 ?.name ?? c.subscriber}
                             </span>
                           </div>
-                          <Badge variant="outline">{c.state}</Badge>
+                          <Badge variant="outline">
+                            {sentenceCase(c.state)}
+                          </Badge>
                         </div>
                         <p className="mt-2 text-xs text-muted-foreground">
                           {c.transport.toUpperCase()} · cycle{" "}
@@ -496,7 +501,9 @@ export default function NetworkDiagnostics() {
                             <td className="p-3 font-medium">{port.name}</td>
                             <td className="p-3">{port.link}</td>
                             <td className="p-3">
-                              <Badge variant="outline">{port.syncState}</Badge>
+                              <Badge variant="outline">
+                                {sentenceCase(port.syncState)}
+                              </Badge>
                               <span className="mt-1 block text-muted-foreground">
                                 Domain {port.clockDomain ?? "unknown"}
                               </span>

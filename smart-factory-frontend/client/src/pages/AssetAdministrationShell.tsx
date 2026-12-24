@@ -611,21 +611,21 @@ export default function AssetAdministrationShell({
             <Badge variant="secondary">AAS revision {asset.aasVersion}</Badge>
             {!asset.isDemo && !asset.aasxImported && (
               <Button variant="outline" onClick={() => setEditOpen(true)}>
-                <FileJson className="mr-2 h-4 w-4" />
+                <FileJson className="h-4 w-4" />
                 Edit asset data
               </Button>
             )}
             <Button variant="outline" onClick={exportAas} disabled={!aasReady}>
-              <ArrowDownToLine className="mr-2 h-4 w-4" />
+              <ArrowDownToLine className="h-4 w-4" />
               Export AAS JSON
             </Button>
             <Button variant="outline" onClick={openPassportPrint}>
-              <Printer className="mr-2 h-4 w-4" />
+              <Printer className="h-4 w-4" />
               Print EUDPP
             </Button>
             {canAdministerUsers(user?.role) && !asset.isDemo && (
               <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
                 Delete AAS
               </Button>
             )}
@@ -789,7 +789,7 @@ export default function AssetAdministrationShell({
                       })
                     }
                   >
-                    <ArrowRight className="mr-2 h-4 w-4" />
+                    <ArrowRight className="h-4 w-4" />
                     Record lifecycle transition
                   </Button>
                 </CardContent>
@@ -1306,7 +1306,7 @@ export default function AssetAdministrationShell({
                     disabled={!motionReady || controlAda031.isPending}
                     onClick={() => sendArmCommand({ action: "stop_program" })}
                   >
-                    <Square className="mr-2 h-4 w-4 shrink-0" />
+                    <Square className="h-4 w-4 shrink-0" />
                     Stop after current pose
                   </Button>
                   <Button
@@ -1315,7 +1315,7 @@ export default function AssetAdministrationShell({
                     disabled={!motionReady || controlAda031.isPending}
                     onClick={() => sendArmCommand({ action: "neutral" })}
                   >
-                    <RotateCcw className="mr-2 h-4 w-4 shrink-0" />
+                    <RotateCcw className="h-4 w-4 shrink-0" />
                     Neutral: set all servos to 90°
                   </Button>
                 </div>
@@ -1546,7 +1546,7 @@ export default function AssetAdministrationShell({
                             downloadGatewayConfig(connection.gatewayDeviceId)
                           }
                         >
-                          <ArrowDownToLine className="mr-2 h-4 w-4" />
+                          <ArrowDownToLine className="h-4 w-4" />
                           Download profile
                         </Button>
                       </div>

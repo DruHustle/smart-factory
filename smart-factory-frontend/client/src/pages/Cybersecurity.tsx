@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { safeLocalStorage } from "@/lib/storage";
 import { resolveApiBase } from "@/lib/api-base";
+import { securityEventLabel, sentenceCase } from "@/lib/labels";
 const tabs = [
   "Overview",
   "Asset posture",
@@ -87,7 +88,7 @@ export default function Cybersecurity() {
   if (!access.data?.enabled)
     return (
       <div>
-        <h1 className="text-2xl font-bold">Cybersecurity</h1>
+        <PageHeader title="Cybersecurity" />
         <p>
           Cybersecurity collection is disabled. Equipment and telemetry remain
           available.
@@ -394,8 +395,8 @@ function Workspace({
       )}
       {access.demoOnly && (
         <p className="rounded border p-3 text-sm">
-          Read-only demonstration. Simulated/replay evidence is separate from
-          live security investigations.
+          Read-only demonstration. Simulated and replayed evidence is kept
+          separate from live security investigations.
         </p>
       )}
       <SectionNav
@@ -405,11 +406,11 @@ function Workspace({
         onChange={changeTab}
       >
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
-          <label className="text-sm font-medium">
-            Evidence mode scope
+          <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            Evidence mode
             <select
               aria-label="Filter evidence mode"
-              className={`ml-2 ${selectClass}`}
+              className={selectClass}
               value={filter.mode ?? ""}
               onChange={(e) =>
                 setFilters({
@@ -419,14 +420,16 @@ function Workspace({
             >
               <option value="">Combined · all evidence modes</option>
               {["live", "simulated", "replay", "unknown"].map((m) => (
-                <option key={m}>{m}</option>
+                <option key={m} value={m}>
+                  {sentenceCase(m)}
+                </option>
               ))}
             </select>
           </label>
           <span className="text-xs text-muted-foreground">
             {filter.mode
-              ? `${filter.mode} scope`
-              : "Combined scope · provenance retained on every record"}
+              ? `Showing ${filter.mode} evidence only`
+              : "Each record keeps its own evidence mode"}
           </span>
         </div>
         {(notice || failure) && (
@@ -449,10 +452,9 @@ function Workspace({
           <p className="text-sm">
             Open findings by evidence mode:{" "}
             {overview.data?.modeCounts
-              .map((m: any) => `${m.mode}: ${m.count}`)
+              .map((m: any) => `${m.count} ${m.mode}`)
               .join(" · ") || "No assessed findings"}
-            . {filter.mode ? "Scoped assessment" : "Combined scope"}. Missing
-            coverage remains unknown.
+            . Missing coverage remains unknown.
           </p>
         )}
         {tab === "Overview" &&
@@ -591,8 +593,8 @@ function Workspace({
                           key={e.id}
                           className="grid gap-1 border-b py-3 text-sm last:border-0 sm:grid-cols-2"
                         >
-                          <strong className="font-medium capitalize">
-                            {e.event_type.replaceAll(/[._]/g, " ")}
+                          <strong className="font-medium">
+                            {securityEventLabel(e.event_type)}
                           </strong>
                           <span className="text-muted-foreground">
                             Source:{" "}
@@ -686,7 +688,8 @@ function Workspace({
                   {i.observations.map((o: any) => (
                     <details key={o.event_type} className="text-sm">
                       <summary>
-                        {o.event_type} · {o.mode} · {o.quality} ·{" "}
+                        {securityEventLabel(o.event_type)} · {o.mode} ·{" "}
+                        {o.quality} quality ·{" "}
                         {Date.now() - Date.parse(o.occurred_at) > 86400000
                           ? "stale"
                           : "observed"}{" "}
@@ -850,7 +853,7 @@ function Workspace({
                           className="rounded border p-3 text-sm"
                         >
                           <summary className="cursor-pointer">
-                            {e.event_type.replaceAll(/[._]/g, " ")} · {e.mode} ·{" "}
+                            {securityEventLabel(e.event_type)} · {e.mode} ·{" "}
                             {e.quality} · {time(e.occurred_at)}
                           </summary>
                           <p className="my-2">

@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "wouter";
 import { PendingAccess } from "@/components/PendingAccess";
 import FactoryWelcome from "@/pages/FactoryWelcome";
+import { openingAlt } from "@/components/FactoryOpening";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import NotFound, { AccessRequired } from "@/pages/NotFound";
 import { SampleReported } from "@/components/workspace/Primitives";
 import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
+import { securityEventLabel, sentenceCase } from "@/lib/labels";
 import { passportErrorMessage } from "@/lib/passport-errors";
+import { wireProfiles } from "./security/contract";
 
 const text = (markup: string) =>
   markup
@@ -79,7 +83,42 @@ describe("welcome page", () => {
     createElement(ThemeProvider, null, createElement(FactoryWelcome)),
   );
 
-  it("leads with a real, labelled product screenshot", () => {
+  it("opens with one headline, one main action and described artwork", () => {
+    expect(page.match(/<h1/g)).toHaveLength(1);
+    expect(page).toContain("<h1>Your factory, in sharp focus.</h1>");
+    expect(page.match(/class="opening-primary"/g)).toHaveLength(1);
+    expect(page).toMatch(/class="opening-primary" href="#\/login">\s*Sign in/);
+    expect(page).toMatch(
+      /class="opening-secondary" href="#\/register">\s*Create account/,
+    );
+    expect(page).toContain(`alt="${openingAlt}"`);
+    expect(openingAlt).toMatch(/^Illustration:/);
+    expect(text(page)).toContain(
+      "A Factory administrator approves your access before any equipment is shown.",
+    );
+  });
+
+  it("ships every picture and font the page asks for, in both themes", () => {
+    const pictures = [...page.matchAll(/\/images\/[\w/-]+\.webp/g)].map(
+      ([path]) => path,
+    );
+    expect(pictures.length).toBeGreaterThan(7);
+    for (const path of new Set(
+      pictures.flatMap((path) => [path, path.replace("-light", "-dark")]),
+    ))
+      expect(existsSync(`client/public${path}`), path).toBe(true);
+    for (const font of [
+      "onest-latin.woff2",
+      "onest-latin-ext.woff2",
+      "onest-OFL.txt",
+    ])
+      expect(existsSync(`client/public/fonts/${font}`), font).toBe(true);
+  });
+
+  it("shows real product screenshots labelled as simulated", () => {
+    expect(text(page)).toContain(
+      "Real screens from Onesa Factory, filled with simulated data.",
+    );
     expect(page).toMatch(
       /<img[^>]+src="\/images\/factory-overview-light\.webp"[^>]+alt="Onesa Factory overview of a demo plant/,
     );
@@ -112,6 +151,37 @@ describe("welcome page", () => {
       "https://onesa.eu/en/contact",
     ])
       expect(page).toContain(`href="${href}"`);
+  });
+});
+
+describe("plain labels for stored values", () => {
+  it("names security events and states without changing their meaning", () => {
+    expect(securityEventLabel("tls.certificate_observed")).toBe(
+      "TLS certificate observed",
+    );
+    expect(securityEventLabel("auth.authentication_failed")).toBe(
+      "Authentication failed",
+    );
+    expect(securityEventLabel("vendor.new_event")).toBe("Vendor new event");
+    expect(sentenceCase("late-delivery")).toBe("Late delivery");
+    expect(sentenceCase("")).toBe("");
+  });
+
+  it("covers every security event the service accepts", () => {
+    for (const type of Object.keys(wireProfiles))
+      expect(securityEventLabel(type)).not.toMatch(/[._]|^(Auth|Tls) /);
+  });
+});
+
+describe("coming soon page", () => {
+  const page = readFileSync("client/public/coming-soon.html", "utf8");
+
+  it("says plainly that the site is under development and promises no features", () => {
+    expect(text(page)).toContain(
+      "Coming soon. Onesa Factory is under development",
+    );
+    expect(page).toContain('content="noindex"');
+    expect(page).not.toMatch(/Smart Factory|github|SMS|real-time|v2\.0\.0/i);
   });
 });
 

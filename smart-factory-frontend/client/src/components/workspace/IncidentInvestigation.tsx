@@ -134,13 +134,11 @@ export function IncidentInvestigation({
       aria-label="Incident investigation"
     >
       <div className="space-y-2 border-b p-4">
-        <h2
-          className={
-            compact ? "text-lg font-semibold" : "text-xl font-semibold"
-          }
-        >
-          {e.message}
-        </h2>
+        {compact ? (
+          <h2 className="text-lg font-semibold">{e.message}</h2>
+        ) : (
+          <h1 className="text-xl font-semibold">{e.message}</h1>
+        )}
         <p className="text-xs text-muted-foreground">
           Incident {e.id} · {e.errorCode}
         </p>

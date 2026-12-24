@@ -1,227 +1,262 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Onesa Factory - Coming Soon</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Onesa Factory | Coming soon</title>
+    <meta name="description" content="Onesa Factory is under development. This site will open when the workspace is ready." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0c1322" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/onest-latin.woff2" crossorigin />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+      /* Same look as the opening page. Kept in this file so the page works without the app bundle. */
+      @font-face {
+        font-family: "Onest";
+        src: url("/fonts/onest-latin.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      *,
+      *::before {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0c1322;
+        color: #fbf8f4;
+        color-scheme: dark;
+        font-family: "Onest", system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        --gutter: max(min(clamp(1.25rem, 5vw, 4.5rem), 6.25vw), calc((100% - 84rem) / 2));
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-height: 100svh;
+        overflow: hidden;
+      }
+      picture {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+      }
+      picture img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 68% 50%;
+      }
+      main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+          linear-gradient(rgb(12 19 34 / 0.8), rgb(12 19 34 / 0.45) 5rem, transparent 11rem),
+          linear-gradient(90deg, rgb(12 19 34 / 0.84), rgb(12 19 34 / 0.62) 36%, transparent 62%);
+      }
+      /* Shades that follow the words, so contrast holds at every size and at 200% text. */
+      header,
+      .copy {
+        position: relative;
+      }
+      header::before,
+      .copy::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        pointer-events: none;
+      }
+      header::before {
+        inset: 0 0 -7rem;
+        background: linear-gradient(
+          rgb(12 19 34 / 0.84),
+          rgb(12 19 34 / 0.66) 38%,
+          rgb(12 19 34 / 0.24) 70%,
+          transparent
+        );
+      }
+      .copy::before {
+        inset: -9rem auto -6rem 0;
+        width: min(100%, calc(var(--gutter) + 46rem));
+        background: linear-gradient(90deg, rgb(12 19 34 / 0.7) 68%, transparent);
+        -webkit-mask-image: linear-gradient(transparent, #000 9rem, #000 calc(100% - 6rem), transparent);
+        mask-image: linear-gradient(transparent, #000 9rem, #000 calc(100% - 6rem), transparent);
+      }
+      header {
+        padding: clamp(1rem, 2.4vw, 1.75rem) var(--gutter);
+      }
+      .lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35em;
+        margin: 0;
+        font-size: clamp(1.6rem, 1.3rem + 1vw, 2rem);
+        line-height: 1;
+      }
+      .lockup svg {
+        width: 1.1em;
+        height: 1.1em;
+        padding: 0.2em;
+        border-radius: 0.24em;
+        background: #ff8c42;
+        color: #1d0f05;
+      }
+      .lockup b {
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .lockup i {
+        color: #fdba8c;
+        font-size: 0.43em;
+        font-style: normal;
+      }
+      .copy {
+        align-self: center;
+        padding: 1rem var(--gutter) clamp(2.5rem, 8vh, 6rem);
+      }
+      h1 {
+        max-width: 12ch;
+        margin: 0;
+        font-size: clamp(2.5rem, 1.3rem + 5.2vw, 5.75rem);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.045em;
+        text-wrap: balance;
+      }
+      .copy p {
+        max-width: 30rem;
+        margin: 1.25rem 0 0;
+        color: #dcdbdc;
+        font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.3125rem);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.5rem;
+        margin-top: 2rem;
+      }
+      nav a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.5rem;
+        color: inherit;
+        font-size: 1.0625rem;
+        font-weight: 650;
+        text-underline-offset: 0.35em;
+      }
+      nav a:first-child {
+        min-width: 10rem;
+        padding: 0.75rem 2rem;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        background: #ff8c42;
+        color: #1d0f05;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #fbf8f4;
+        outline-offset: 4px;
+      }
+      @media (max-width: 47.99rem) {
+        picture {
+          bottom: auto;
+          max-height: 72svh;
+          aspect-ratio: 4 / 5;
+          width: 100%;
         }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-                sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #333;
+        picture img {
+          object-position: 50% 0;
         }
-
-        .container {
-            text-align: center;
-            background: white;
-            padding: 60px 40px;
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 600px;
-            width: 100%;
-            margin: 20px;
+        main::before {
+          bottom: auto;
+          aspect-ratio: 4 / 5;
+          max-height: calc(72svh + 1px);
+          background:
+            linear-gradient(transparent 52%, #0c1322 96%);
         }
-
-        .icon {
-            font-size: 64px;
-            margin-bottom: 20px;
-            animation: bounce 2s infinite;
+        .copy {
+          align-self: end;
+          padding-bottom: 1.75rem;
         }
-
-        @keyframes bounce {
-            0%, 100% {
-                transform: translateY(0);
-            }
-            50% {
-                transform: translateY(-20px);
-            }
+        header::before {
+          inset: 0 0 -1.75rem;
+          background: linear-gradient(rgb(12 19 34 / 0.88), rgb(12 19 34 / 0.76) 60%, transparent);
         }
-
+        .copy::before {
+          inset: -3.5rem 0 0;
+          width: auto;
+          background: linear-gradient(transparent, rgb(12 19 34 / 0.68) 3.5rem, rgb(12 19 34 / 0.88) 9rem);
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
         h1 {
-            font-size: 32px;
-            margin-bottom: 16px;
-            color: #667eea;
-            font-weight: 700;
+          font-size: min(clamp(2.5rem, 12.2vw, 3.75rem), 16vw);
         }
-
-        .subtitle {
-            font-size: 18px;
-            color: #666;
-            margin-bottom: 30px;
-            line-height: 1.6;
+        .lockup {
+          font-size: min(clamp(1.6rem, 1.3rem + 1vw, 2rem), 12vw);
         }
-
-        .description {
-            font-size: 14px;
-            color: #999;
-            margin-bottom: 40px;
-            line-height: 1.8;
+        nav a:first-child {
+          flex: 1 1 100%;
         }
-
-        .features {
-            text-align: left;
-            display: inline-block;
-            margin-bottom: 40px;
+      }
+      @media (max-height: 30rem) and (min-width: 30rem) {
+        .copy::before {
+          inset: -1.5rem 0 -1rem;
+          width: auto;
+          background: rgb(12 19 34 / 0.72);
+          -webkit-mask-image: linear-gradient(transparent, #000 1.5rem);
+          mask-image: linear-gradient(transparent, #000 1.5rem);
         }
-
-        .feature {
-            display: flex;
-            align-items: center;
-            margin-bottom: 12px;
-            font-size: 14px;
-            color: #666;
+      }
+      @media (forced-colors: active) {
+        header::before,
+        .copy::before,
+        picture {
+          display: none;
         }
-
-        .feature-icon {
-            color: #667eea;
-            font-weight: bold;
-            margin-right: 12px;
-            font-size: 18px;
+        nav a:first-child {
+          border-color: LinkText;
         }
-
-        .cta-section {
-            border-top: 1px solid #eee;
-            padding-top: 30px;
-            margin-top: 30px;
-        }
-
-        .cta-text {
-            font-size: 14px;
-            color: #999;
-            margin-bottom: 20px;
-        }
-
-        .button {
-            display: inline-block;
-            padding: 12px 32px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-weight: 600;
-            transition: transform 0.2s, box-shadow 0.2s;
-            border: none;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .button-secondary {
-            background: white;
-            color: #667eea;
-            border: 2px solid #667eea;
-            margin-left: 10px;
-        }
-
-        .button-secondary:hover {
-            background: #f8f9ff;
-        }
-
-        .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-            font-size: 12px;
-            color: #ccc;
-        }
-
-        .status-badge {
-            display: inline-block;
-            background: #fff3cd;
-            color: #856404;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                padding: 40px 24px;
-            }
-
-            h1 {
-                font-size: 24px;
-            }
-
-            .subtitle {
-                font-size: 16px;
-            }
-
-            .button-secondary {
-                display: block;
-                margin-left: 0;
-                margin-top: 10px;
-            }
-        }
+      }
     </style>
-</head>
-<body>
-    <div class="container">
-        <div class="icon">🏭</div>
-        
-        <div class="status-badge">Coming Soon</div>
-        
-        <h1>Onesa Factory</h1>
-        
-        <p class="subtitle">
-            Your factory floor, in sharp focus
+  </head>
+  <body>
+    <main>
+      <picture>
+        <source media="(max-width: 47.99rem)" srcset="/images/opening/factory-portrait.webp" />
+        <img
+          src="/images/opening/factory-1440.webp"
+          srcset="/images/opening/factory-1440.webp 1440w, /images/opening/factory-2200.webp 2200w"
+          sizes="100vw"
+          alt="Illustration: orange robot arms working along two glowing conveyor lines in a large factory hall."
+          fetchpriority="high"
+        />
+      </picture>
+      <header>
+        <p class="lockup" role="img" aria-label="Onesa Factory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+            <path d="M17 18h1M12 18h1M7 18h1" />
+          </svg>
+          <span><b>onesa</b> <i>factory</i></span>
         </p>
-
-        <p class="description">
-            This dashboard is currently under development. We're building advanced features for real-time sensor monitoring, automated alerts, and device management to help you optimize your factory operations.
-        </p>
-
-        <div class="features">
-            <div class="feature">
-                <span class="feature-icon">✓</span>
-                <span>Real-time Sensor Data Streaming</span>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">✓</span>
-                <span>Automated Email/SMS Notifications</span>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">✓</span>
-                <span>Device Grouping and Management</span>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">✓</span>
-                <span>Advanced Analytics and Reporting</span>
-            </div>
-            <div class="feature">
-                <span class="feature-icon">✓</span>
-                <span>OTA Device Updates</span>
-            </div>
-        </div>
-
-        <div class="cta-section">
-            <p class="cta-text">Want to get started?</p>
-            <a href="https://github.com/DruHustle/smart-factory" class="button">View on GitHub</a>
-            <a href="https://github.com/DruHustle/smart-factory/tree/main/smart-factory-frontend" class="button button-secondary">Documentation</a>
-        </div>
-
-        <div class="footer">
-            <p>Onesa Factory v2.0.0</p>
-            <p style="margin-top: 8px;">© 2024 Andrew Gotora. All rights reserved.</p>
-        </div>
-    </div>
-</body>
+      </header>
+      <div class="copy">
+        <h1>Something precise is taking shape</h1>
+        <p>Coming soon. Onesa Factory is under development, and this site will open when the workspace is ready.</p>
+        <nav aria-label="Onesa">
+          <a href="https://onesa.eu/en/contact">Contact us</a>
+          <a href="https://onesa.eu/en/products">See all Onesa products</a>
+        </nav>
+      </div>
+    </main>
+  </body>
 </html>

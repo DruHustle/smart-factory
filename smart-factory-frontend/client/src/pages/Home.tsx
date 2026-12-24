@@ -387,7 +387,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
                             <span className="mt-1 block text-xs text-muted-foreground">
                               {incident.deviceName ?? "Equipment unavailable"}
                             </span>
-                            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                               <span className="capitalize">
                                 {incident.severity}
                               </span>{" "}
@@ -397,7 +397,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
                                 historical
                               />
                             </span>
-                            <span className="mt-1 block text-[10px] text-muted-foreground">
+                            <span className="mt-1 block text-xs text-muted-foreground">
                               {incident.assignedToName ??
                                 (incident.assignedToId
                                   ? "Owner unavailable"

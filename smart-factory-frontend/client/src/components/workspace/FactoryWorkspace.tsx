@@ -263,7 +263,7 @@ export function FactoryWorkspace({
             {overviewAction}
             <Button asChild variant="outline">
               <Link href="/connectivity">
-                <Cable className="mr-2 size-4" />
+                <Cable className="size-4" />
                 Connectivity
               </Link>
             </Button>
@@ -345,7 +345,7 @@ export function FactoryWorkspace({
                 )
               }
             >
-              <Download className="mr-2 size-4" />
+              <Download className="size-4" />
               Download draft
             </Button>
             <Button
@@ -436,7 +436,7 @@ export function FactoryWorkspace({
                   }
                   onClick={() => void save()}
                 >
-                  <Save className="mr-2 size-4" />
+                  <Save className="size-4" />
                   {c.busy ? "Saving…" : "Save layout"}
                 </Button>
               )}
@@ -939,7 +939,7 @@ function AddEquipment({
           (mode === "new" ? !name.trim() : !ref || !tag.trim())
         }
       >
-        <Plus className="mr-2 size-4" />
+        <Plus className="size-4" />
         {c.busy ? "Adding…" : "Add inventory item"}
       </Button>
     </form>
@@ -1072,7 +1072,7 @@ function FloorEditor({
             })
           }
         >
-          <Plus className="mr-2 size-4" />
+          <Plus className="size-4" />
           Add floor section
         </Button>
       )}
@@ -1237,7 +1237,7 @@ function ActivityDetail({
             (["before", "after"] as const).map((k) => (
               <div key={k}>
                 <p className="mb-1 font-medium capitalize">{k}</p>
-                <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-[10px]">
+                <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded bg-muted p-2 text-xs">
                   {JSON.stringify(detail[k], null, 2) ?? "—"}
                 </pre>
               </div>
