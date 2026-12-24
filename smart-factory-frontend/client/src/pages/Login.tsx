@@ -207,10 +207,19 @@ export default function Login() {
 
       {(hostedWorkspace || onesaEnabled) && (
         <div className="grid gap-3">
-          {hostedWorkspace && onesaEnabled === false ? (
+          <Button
+            type="button"
+            data-entry="primary"
+            disabled={isLoading}
+            onClick={() => void signInWithOnesa()}
+          >
+            {hostedWorkspace ? "Sign in" : "Sign in with Onesa"}
+          </Button>
+          {hostedWorkspace && onesaEnabled === false && (
             <Button
               type="button"
-              data-entry="primary"
+              variant="outline"
+              data-entry="outline"
               disabled={isLoading}
               onClick={() => {
                 setOnesaEnabled(null);
@@ -220,15 +229,6 @@ export default function Login() {
               }}
             >
               Retry sign-in
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              data-entry="primary"
-              disabled={isLoading}
-              onClick={() => void signInWithOnesa()}
-            >
-              Sign in
             </Button>
           )}
           {!hostedWorkspace && onesaResult === "link" && (
