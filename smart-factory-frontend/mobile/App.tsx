@@ -3,7 +3,9 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  KeyboardAvoidingView,
   Linking,
+  Platform,
   ScrollView,
   StatusBar,
   Text,
@@ -342,218 +344,233 @@ export default function App() {
         edges={["top", "left", "right"]}
         style={{ flex: 1, backgroundColor: colors.canvas }}
       >
-        <ScrollView
-          // A new screen starts at its top.
-          key={tab + (destination ?? "")}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 14,
-            paddingBottom: 32,
-            gap: 16,
-            maxWidth: 720,
-            width: "100%",
-            alignSelf: "center",
-          }}
+        <KeyboardAvoidingView
+          // Android draws the keyboard over the page. On iPhone the ScrollView makes room itself.
+          behavior="padding"
+          enabled={Platform.OS === "android"}
+          style={{ flex: 1 }}
         >
-          <BrandLockup colors={colors} />
-          {!!info && <Notice colors={colors}>{info}</Notice>}
-          {pendingTier ? (
-            <>
-              <Heading colors={colors} level="title">
-                Waiting for approval
-              </Heading>
-              <Card colors={colors}>
-                <Body colors={colors}>
-                  {pendingTier === "admin"
-                    ? "You’re signed in with an administrator account."
-                    : "You’re signed in."}
-                </Body>
-                <Body colors={colors}>
-                  A Factory administrator must approve access to this factory
-                  before its records are available.
-                </Body>
-                <Body colors={colors} muted>
-                  Once you are approved, sign out and sign in again to open your
-                  records.
-                </Body>
-              </Card>
-              <ActionButton colors={colors} onPress={() => void logout()}>
-                Sign out
-              </ActionButton>
-              {accountLinks.map(({ label, url }) => (
-                <ActionButton
-                  key={label}
-                  colors={colors}
-                  secondary
-                  onPress={() => openLink(url)}
-                >
-                  {label}
-                </ActionButton>
-              ))}
-            </>
-          ) : tab === "telemetry" ? (
-            <OperatorRecords session={token} colors={colors} onExpired={fail} />
-          ) : tab === "account" ? (
-            <>
-              <Heading colors={colors} level="title">
-                Your account
-              </Heading>
-              <Body colors={colors} muted>
-                You’re signed in with your Onesa account. These pages open in
-                your browser.
-              </Body>
-              {accountLinks.map(({ label, url }) => (
-                <ActionButton
-                  key={label}
-                  colors={colors}
-                  secondary
-                  onPress={() => openLink(url)}
-                >
-                  {label}
-                </ActionButton>
-              ))}
-              <ActionButton
-                colors={colors}
-                disabled={busy}
-                onPress={() => void logout()}
-              >
-                Sign out
-              </ActionButton>
-            </>
-          ) : (
-            <>
-              {destination ? (
-                <BackLink colors={colors} onPress={closeRecord}>
-                  {"Back to " + queue.toLowerCase()}
-                </BackLink>
-              ) : null}
-              <Heading colors={colors} level="title">
-                {destination
-                  ? (record?.item.title ?? "Incident action")
-                  : queue}
-              </Heading>
-              {!destination && (
-                <Body colors={colors} muted>
-                  Open follow-up actions, the earliest due date first.
-                </Body>
-              )}
-              {busy && (
-                <ActivityIndicator
-                  accessibilityLabel="Loading"
-                  color={colors.brand}
-                  style={{ paddingVertical: 24 }}
-                />
-              )}
-              {!destination &&
-                rows.map((row) => (
-                  <RecordRow
-                    key={keyOf(row)}
-                    colors={colors}
-                    title={row.title}
-                    note={row.summary}
-                    onPress={() => {
-                      setRecord(null);
-                      setDestination(keyOf(row));
-                      setOutcome("");
-                    }}
-                  />
-                ))}
-              {!destination && rows.length === pageSize && (
-                <Body colors={colors} muted small>
-                  {`Showing the first ${pageSize} open actions. Open Onesa Factory on the web to see the rest.`}
-                </Body>
-              )}
-              {!busy && !info && (destination ? !record : !listed) && (
+          <ScrollView
+            // A new screen starts at its top.
+            key={tab + (destination ?? "")}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 14,
+              paddingBottom: 32,
+              gap: 16,
+              maxWidth: 720,
+              width: "100%",
+              alignSelf: "center",
+            }}
+          >
+            <BrandLockup colors={colors} />
+            {!!info && <Notice colors={colors}>{info}</Notice>}
+            {pendingTier ? (
+              <>
+                <Heading colors={colors} level="title">
+                  Waiting for approval
+                </Heading>
                 <Card colors={colors}>
                   <Body colors={colors}>
-                    {destination
-                      ? "This action could not be loaded. Refresh to try again."
-                      : "Your actions could not be loaded. Refresh to try again."}
+                    {pendingTier === "admin"
+                      ? "You’re signed in with an administrator account."
+                      : "You’re signed in."}
                   </Body>
-                </Card>
-              )}
-              {!destination && !busy && listed && !rows.length && (
-                <Card colors={colors}>
                   <Body colors={colors}>
-                    No open actions. New ones appear here when an incident needs
-                    follow-up.
+                    A Factory administrator must approve access to this factory
+                    before its records are available.
                   </Body>
-                </Card>
-              )}
-              {destination && record && (
-                <>
                   <Body colors={colors} muted>
-                    {record.item.summary}
+                    Once you are approved, sign out and sign in again to open
+                    your records.
                   </Body>
-                  {!done(record.item) && (
-                    <Card colors={colors}>
-                      <Heading colors={colors}>Observed outcome</Heading>
-                      <Body colors={colors} muted small>
-                        Describe what you found and what you did. It is saved
-                        with this action.
-                      </Body>
-                      <TextInput
-                        accessibilityLabel="Observed outcome"
-                        style={[
-                          styles.input,
-                          {
-                            color: colors.text,
-                            backgroundColor: colors.canvas,
-                            borderColor: colors.muted,
-                          },
-                        ]}
-                        selectionColor={colors.brand}
-                        value={outcome}
-                        onChangeText={setOutcome}
-                        multiline
-                        maxLength={1000}
-                      />
-                      <ActionButton
-                        colors={colors}
-                        disabled={busy || !outcome.trim()}
-                        onPress={() =>
-                          Alert.alert(actionLabel, record.item.title, [
-                            { text: "Cancel", style: "cancel" },
-                            { text: "Confirm", onPress: () => void save() },
-                          ])
-                        }
-                      >
-                        {actionLabel}
-                      </ActionButton>
-                    </Card>
-                  )}
-                  <Card colors={colors}>
-                    <Heading colors={colors}>Actions on this incident</Heading>
-                    {record.history.map((entry, i) => (
-                      <View
-                        key={i}
-                        style={
-                          i > 0 && {
-                            borderTopWidth: 1,
-                            borderColor: colors.border,
-                            paddingTop: 12,
-                          }
-                        }
-                      >
-                        <Body colors={colors}>{entry}</Body>
-                      </View>
-                    ))}
-                  </Card>
-                </>
-              )}
-              <ActionButton
+                </Card>
+                <ActionButton colors={colors} onPress={() => void logout()}>
+                  Sign out
+                </ActionButton>
+                {accountLinks.map(({ label, url }) => (
+                  <ActionButton
+                    key={label}
+                    colors={colors}
+                    secondary
+                    onPress={() => openLink(url)}
+                  >
+                    {label}
+                  </ActionButton>
+                ))}
+              </>
+            ) : tab === "telemetry" ? (
+              <OperatorRecords
+                session={token}
                 colors={colors}
-                secondary
-                disabled={busy}
-                onPress={() => setRefresh((n) => n + 1)}
-              >
-                Refresh
-              </ActionButton>
-            </>
-          )}
-        </ScrollView>
+                onExpired={fail}
+              />
+            ) : tab === "account" ? (
+              <>
+                <Heading colors={colors} level="title">
+                  Your account
+                </Heading>
+                <Body colors={colors} muted>
+                  You’re signed in with your Onesa account. These pages open in
+                  your browser.
+                </Body>
+                {accountLinks.map(({ label, url }) => (
+                  <ActionButton
+                    key={label}
+                    colors={colors}
+                    secondary
+                    onPress={() => openLink(url)}
+                  >
+                    {label}
+                  </ActionButton>
+                ))}
+                <ActionButton
+                  colors={colors}
+                  disabled={busy}
+                  onPress={() => void logout()}
+                >
+                  Sign out
+                </ActionButton>
+              </>
+            ) : (
+              <>
+                {destination ? (
+                  <BackLink colors={colors} onPress={closeRecord}>
+                    {"Back to " + queue.toLowerCase()}
+                  </BackLink>
+                ) : null}
+                <Heading colors={colors} level="title">
+                  {destination
+                    ? (record?.item.title ?? "Incident action")
+                    : queue}
+                </Heading>
+                {!destination && (
+                  <Body colors={colors} muted>
+                    Open follow-up actions, the earliest due date first.
+                  </Body>
+                )}
+                {busy && (
+                  <ActivityIndicator
+                    accessibilityLabel="Loading"
+                    color={colors.brand}
+                    style={{ paddingVertical: 24 }}
+                  />
+                )}
+                {!destination &&
+                  rows.map((row) => (
+                    <RecordRow
+                      key={keyOf(row)}
+                      colors={colors}
+                      title={row.title}
+                      note={row.summary}
+                      onPress={() => {
+                        setRecord(null);
+                        setDestination(keyOf(row));
+                        setOutcome("");
+                      }}
+                    />
+                  ))}
+                {!destination && rows.length === pageSize && (
+                  <Body colors={colors} muted small>
+                    {`Showing the first ${pageSize} open actions. Open Onesa Factory on the web to see the rest.`}
+                  </Body>
+                )}
+                {!busy && !info && (destination ? !record : !listed) && (
+                  <Card colors={colors}>
+                    <Body colors={colors}>
+                      {destination
+                        ? "This action could not be loaded. Refresh to try again."
+                        : "Your actions could not be loaded. Refresh to try again."}
+                    </Body>
+                  </Card>
+                )}
+                {!destination && !busy && listed && !rows.length && (
+                  <Card colors={colors}>
+                    <Body colors={colors}>
+                      No open actions. New ones appear here when an incident
+                      needs follow-up.
+                    </Body>
+                  </Card>
+                )}
+                {destination && record && (
+                  <>
+                    <Body colors={colors} muted>
+                      {record.item.summary}
+                    </Body>
+                    {!done(record.item) && (
+                      <Card colors={colors}>
+                        <Heading colors={colors}>Observed outcome</Heading>
+                        <Body colors={colors} muted small>
+                          Describe what you found and what you did. It is saved
+                          with this action.
+                        </Body>
+                        <TextInput
+                          accessibilityLabel="Observed outcome"
+                          style={[
+                            styles.input,
+                            {
+                              color: colors.text,
+                              backgroundColor: colors.canvas,
+                              borderColor: colors.muted,
+                            },
+                          ]}
+                          selectionColor={colors.brand}
+                          value={outcome}
+                          onChangeText={setOutcome}
+                          multiline
+                          // The page scrolls with the text on iPhone, so the line being written stays in view.
+                          scrollEnabled={false}
+                          maxLength={1000}
+                        />
+                        <ActionButton
+                          colors={colors}
+                          disabled={busy || !outcome.trim()}
+                          onPress={() =>
+                            Alert.alert(actionLabel, record.item.title, [
+                              { text: "Cancel", style: "cancel" },
+                              { text: "Confirm", onPress: () => void save() },
+                            ])
+                          }
+                        >
+                          {actionLabel}
+                        </ActionButton>
+                      </Card>
+                    )}
+                    <Card colors={colors}>
+                      <Heading colors={colors}>
+                        Actions on this incident
+                      </Heading>
+                      {record.history.map((entry, i) => (
+                        <View
+                          key={i}
+                          style={
+                            i > 0 && {
+                              borderTopWidth: 1,
+                              borderColor: colors.border,
+                              paddingTop: 12,
+                            }
+                          }
+                        >
+                          <Body colors={colors}>{entry}</Body>
+                        </View>
+                      ))}
+                    </Card>
+                  </>
+                )}
+                <ActionButton
+                  colors={colors}
+                  secondary
+                  disabled={busy}
+                  onPress={() => setRefresh((n) => n + 1)}
+                >
+                  Refresh
+                </ActionButton>
+              </>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
         {!pendingTier && (
           <SafeAreaView
             edges={["bottom"]}

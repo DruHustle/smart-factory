@@ -52,6 +52,24 @@ test("tab labels stay on one line and the lockup stays in its row", () => {
   assert.match(lockup, /maxFontSizeMultiplier=\{1\.25\}\s+numberOfLines=\{1\}/);
 });
 
+test("the page makes room for the keyboard once on each system", () => {
+  // Android needs the page shortened. The iPhone page makes room itself, so only one of them acts.
+  assert.match(
+    app,
+    /<KeyboardAvoidingView[^>]*behavior="padding"\s+enabled=\{Platform\.OS === "android"\}\s+style=\{\{ flex: 1 \}\}\s*>\s*<ScrollView[^>]*\sautomaticallyAdjustKeyboardInsets\s/,
+  );
+  // The tab bar stays behind the keyboard instead of taking space above it.
+  assert.match(app, /<\/ScrollView>\s*<\/KeyboardAvoidingView>/);
+  const [page, rest] = app.split("</KeyboardAvoidingView>");
+  assert.match(page ?? "", /<TextInput\s/);
+  assert.match(rest ?? "", /<TabBar\s/);
+  // On iPhone a long text moves the page along instead of growing behind the keyboard.
+  assert.match(
+    app,
+    /\smultiline\s+(?:\/\/[^\n]*\s+)?scrollEnabled=\{false\}\s+maxLength=\{1000\}/,
+  );
+});
+
 test("stored values read as plain words and unknown values stay visible", () => {
   assert.equal(
     actionSummary({
