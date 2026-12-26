@@ -28,6 +28,8 @@ import {
 } from "@/components/workspace/Primitives";
 import { FactoryFloor } from "@/components/workspace/FactoryFloor";
 import type { FloorLink } from "@shared/factory-floor";
+import { MachinesNow } from "@/components/workspace/MachinesNow";
+import { visitorDemo } from "@/lib/visitor-demo";
 import { OperationsWorkspace } from "@/components/operations/OperationsWorkspace";
 import { TimeZoneDialog } from "@/components/operations/OperationsPanel";
 import { DashboardTimeZone } from "@/components/workspace/DashboardTimeZone";
@@ -133,7 +135,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
   );
   const network = trpc.networkDiagnostics.overview.useQuery(
     { scenario: "normal" },
-    options,
+    { ...options, enabled: !visitorDemo },
   );
   const items = floor.data?.items ?? [],
     stats = overview.data;
@@ -176,7 +178,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
       overview.refetch(),
       ...(incidentPrioritySupported ? [incidents.refetch()] : []),
       ...(actionsSupported ? [actions.refetch()] : []),
-      network.refetch(),
+      ...(visitorDemo ? [] : [network.refetch()]),
     ]);
   };
   const kpis = [
@@ -243,7 +245,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
         action={
           <>
             <div className="overview-controls flex flex-wrap items-center gap-2">
-              <FactorySelector compact />
+              {!visitorDemo && <FactorySelector compact />}
               <select
                 aria-label="Overview time range"
                 value={rangeMs === 86400000 ? "24h" : "1h"}
@@ -270,6 +272,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
           </>
         }
       />
+      <MachinesNow items={items} returnTo={location} />
       <section className="overview-summary" aria-label="Factory summary">
         <div className="overview-kpis">
           {kpis.map((kpi) => (
@@ -424,7 +427,10 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
             </Card>
             {actionsSupported &&
             (actions.data?.items.length || actionPage > 0) ? (
-              <details className="mt-3 rounded-lg border bg-card p-3 text-xs">
+              <details
+                className="mt-3 rounded-lg border bg-card p-3 text-xs"
+                open={visitorDemo || undefined}
+              >
                 <summary className="cursor-pointer font-medium">
                   Follow-up ·{" "}
                   {actionPage
@@ -554,7 +560,10 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
         </div>
       </div>
       <OperationsWorkspace compact />
-      <details className="rounded-lg border bg-card px-4 py-2 text-xs">
+      <details
+        className="rounded-lg border bg-card px-4 py-2 text-xs"
+        hidden={visitorDemo}
+      >
         <summary className="cursor-pointer font-medium">
           Process and FX / TSN evidence
         </summary>

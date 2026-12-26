@@ -1,4 +1,5 @@
 import { OnesaLockup } from "@/components/OnesaLockup";
+import { demoHref } from "@/lib/visitor-demo";
 
 /** The artwork is an original Onesa render, never a photograph of a customer plant. */
 export const openingAlt =
@@ -29,30 +30,30 @@ export function OpeningArt() {
 }
 
 /** The first thing a visitor sees: one picture, one line and one main action. */
-export function FactoryOpening({ onLookInside }: { onLookInside: () => void }) {
+export function FactoryOpening() {
   return (
     <header className="opening dark" data-theme-scope="fixed-dark">
       <OpeningArt />
       <div className="opening-bar">
         <OnesaLockup className="opening-lockup" />
-        {/* The hash holds the app's routes, so this scrolls instead of linking. */}
-        <button type="button" onClick={onLookInside}>
-          See inside
-        </button>
+        <nav aria-label="Account">
+          <a href="#/login">Sign in</a>
+        </nav>
       </div>
       <div className="opening-copy">
         <h1>Your factory, in sharp focus.</h1>
         <p>Equipment, alerts and readings, together in one clear view.</p>
-        <nav aria-label="Account">
-          <a className="opening-primary" href="#/login">
-            Sign in
+        <nav aria-label="Get started">
+          <a className="opening-primary" href={demoHref()}>
+            Explore the demo
           </a>
           <a className="opening-secondary" href="#/register">
             Create account
           </a>
         </nav>
         <small>
-          A Factory administrator approves your access before any equipment is
+          The demo shows sample data and needs no account. For your own site, a
+          Factory administrator approves your access before any equipment is
           shown.
         </small>
       </div>

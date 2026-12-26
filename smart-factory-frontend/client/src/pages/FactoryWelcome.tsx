@@ -1,9 +1,9 @@
-import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { demoPassportPath } from "@shared/demo-passport";
 import { FactoryOpening } from "@/components/FactoryOpening";
 import { OnesaLockup } from "@/components/OnesaLockup";
 import { useTheme } from "@/contexts/ThemeContext";
+import { demoHref } from "@/lib/visitor-demo";
 
 // Short, visual-first copy (owner tone rule, 2026-12-11): one line per tool.
 // Link labels say exactly where they lead. Every screen shows demo data.
@@ -37,7 +37,7 @@ const features = [
     title: "Every machine’s story",
     description: "Service records beside condition and details.",
     area: "maintenance history",
-    path: "/inventory?view=assets",
+    path: "/inventory/asset:104/activity",
     alt: "Demo machine record: a simulated valve with its lifecycle stage, record sections and linked 3D model",
   },
 ];
@@ -76,22 +76,14 @@ const legalLinks = [
 
 export default function FactoryWelcome() {
   const { theme } = useTheme();
-  const tour = useRef<HTMLHeadingElement>(null);
   return (
     <div className="bg-background text-foreground">
       <main>
-        <FactoryOpening
-          onLookInside={() => {
-            tour.current?.scrollIntoView({ block: "center" });
-            tour.current?.focus({ preventScroll: true });
-          }}
-        />
+        <FactoryOpening />
         <div className="welcome-body">
           <section aria-labelledby="factory-overview">
             <div className="welcome-heading">
-              <h2 id="factory-overview" ref={tour} tabIndex={-1}>
-                The whole floor at a glance
-              </h2>
+              <h2 id="factory-overview">The whole floor at a glance</h2>
               <p>
                 Your equipment on its own layout, beside the incidents that need
                 attention.
@@ -135,11 +127,7 @@ export default function FactoryWelcome() {
                     </div>
                     <h3>{title}</h3>
                     <p>{description}</p>
-                    <a
-                      href={`#/login?returnTo=${encodeURIComponent("#" + path)}`}
-                    >
-                      Sign in to open {area}
-                    </a>
+                    <a href={demoHref(path)}>Open {area} in the demo</a>
                   </li>
                 ),
               )}

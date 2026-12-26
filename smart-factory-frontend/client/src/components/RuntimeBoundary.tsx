@@ -8,7 +8,7 @@ import {
 import { resolveApiBase } from "@/lib/api-base";
 import { runtimeCompatibility } from "@shared/runtime-contract";
 import { OnesaLockup } from "@/components/OnesaLockup";
-const RuntimeCapabilities = createContext<readonly string[]>([]);
+export const RuntimeCapabilities = createContext<readonly string[]>([]);
 export function useRuntimeCapability(capability: string) {
   return useContext(RuntimeCapabilities).includes(capability);
 }

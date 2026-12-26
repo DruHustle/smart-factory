@@ -1,3 +1,4 @@
+import { accountNeeded, visitorDemo } from "@/lib/visitor-demo";
 import { FactorySelector } from "@/components/workspace/FactorySelector";
 import { FactoryWorkspace } from "@/components/workspace/FactoryWorkspace";
 import { useFactorySelection } from "@/lib/factory-selection";
@@ -281,55 +282,63 @@ function LegacyInventory() {
         title="Assets & devices"
         action={
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-            <div className="w-full min-w-0 sm:w-auto">
-              <FactorySelector />
-            </div>
+            {!visitorDemo && (
+              <div className="w-full min-w-0 sm:w-auto">
+                <FactorySelector />
+              </div>
+            )}
             <div className="flex items-center gap-2">
               {user?.access?.canEngineer && (
-                <Button onClick={() => setAdd(true)}>
+                <Button
+                  onClick={() =>
+                    accountNeeded("Adding equipment") || setAdd(true)
+                  }
+                >
                   <Plus className="size-4" />
                   Add item
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline">
-                    <MoreHorizontal className="size-4" />
-                    Inventory tools
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild>
-                    <Link href="/connectivity">
-                      <Cable className="size-4" /> Connectivity
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/models"
-                      onPointerEnter={() =>
-                        void loadEquipmentRenderer().catch(() => {})
-                      }
-                      onFocus={() =>
-                        void loadEquipmentRenderer().catch(() => {})
-                      }
-                    >
-                      <Box className="size-4" /> Factory models
-                    </Link>
-                  </DropdownMenuItem>
-                  {user?.access?.canEngineer && (
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        window.location.assign(
-                          "/api/assets/export/automationml",
-                        )
-                      }
-                    >
-                      Export AutomationML
+              {!visitorDemo && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <MoreHorizontal className="size-4" />
+                      Inventory tools
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                      <Link href="/connectivity">
+                        <Cable className="size-4" /> Connectivity
+                      </Link>
                     </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href="/models"
+                        onPointerEnter={() =>
+                          void loadEquipmentRenderer().catch(() => {})
+                        }
+                        onFocus={() =>
+                          void loadEquipmentRenderer().catch(() => {})
+                        }
+                      >
+                        <Box className="size-4" /> Factory models
+                      </Link>
+                    </DropdownMenuItem>
+                    {user?.access?.canEngineer && (
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          window.location.assign(
+                            "/api/assets/export/automationml",
+                          )
+                        }
+                      >
+                        Export AutomationML
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
         }

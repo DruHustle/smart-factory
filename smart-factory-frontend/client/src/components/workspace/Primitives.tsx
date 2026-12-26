@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -133,12 +134,14 @@ export function StatusBadge({ status }: { status: string }) {
 }
 export function SampleTime({
   value,
-  historical = false,
+  historical: recorded = false,
 }: {
   value?: string | number | null;
   historical?: boolean;
 }) {
   const timeZone = useDashboardTimeZone();
+  // Demo times are made up around now, and the page already says so.
+  const historical = recorded && !visitorDemo;
   if (value == null)
     return <span className="text-muted-foreground">No observations</span>;
   const d = new Date(value);

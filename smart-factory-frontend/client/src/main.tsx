@@ -21,98 +21,111 @@ import {
   installDataWorkspaceSync,
 } from "@/lib/data-workspace-sync";
 import { clearAssistantSession } from "@/lib/assistant-session";
+import { visitorDemo } from "@/lib/visitor-demo";
 import App from "./App";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./opening.css";
 import "./index.css";
 import "./welcome.css";
 
-// Account links from other Onesa products may use ordinary paths. Internally,
-// the dashboard keeps routes and their requested destinations in the hash.
-const entry = new URL(window.location.href);
-if (!entry.hash && ["/login", "/register"].includes(entry.pathname)) {
-  entry.hash = entry.pathname + entry.search;
-  entry.pathname = "/";
-  entry.search = "";
-  window.history.replaceState(window.history.state, "", entry);
-}
-
-capturePasswordResetToken();
-window.addEventListener("hashchange", capturePasswordResetToken);
-
-// Earlier versions kept session JWTs in Web Storage. Remove those persisted
-// values after upgrading to the HttpOnly cookie session.
-safeLocalStorage.removeItem("token");
-safeSessionStorage.removeItem("token");
-
-function handleProtectedRequestError(error: unknown) {
-  // Every tRPC query and mutation passes through React Query. Normalize its
-  // shared Error object before page-level renderers or toast callbacks use it.
-  // Server logs retain full technical details; users never see proxy/HTML or
-  // JSON parser fragments.
-  if (error instanceof Error) {
-    error.message = userFacingApiError(
-      error,
-      "The application service is temporarily unavailable. Check your connection and try again.",
-    );
+/** Sign-in, the API client and the workspace. Never runs in the open demo. */
+function startWorkspace() {
+  // Account links from other Onesa products may use ordinary paths. Internally,
+  // the dashboard keeps routes and their requested destinations in the hash.
+  const entry = new URL(window.location.href);
+  if (!entry.hash && ["/login", "/register"].includes(entry.pathname)) {
+    entry.hash = entry.pathname + entry.search;
+    entry.pathname = "/";
+    entry.search = "";
+    window.history.replaceState(window.history.state, "", entry);
   }
-  if (!isUnauthorizedError(error)) return;
-  // A protected query can otherwise keep rendering its last successful data
-  // after the HttpOnly session cookie expires. Clear the entire authenticated
-  // cache before returning the application to the login shell.
-  queryClient.clear();
-  announceSessionExpired();
+
+  capturePasswordResetToken();
+  window.addEventListener("hashchange", capturePasswordResetToken);
+
+  // Earlier versions kept session JWTs in Web Storage. Remove those persisted
+  // values after upgrading to the HttpOnly cookie session.
+  safeLocalStorage.removeItem("token");
+  safeSessionStorage.removeItem("token");
+
+  function handleProtectedRequestError(error: unknown) {
+    // Every tRPC query and mutation passes through React Query. Normalize its
+    // shared Error object before page-level renderers or toast callbacks use it.
+    // Server logs retain full technical details; users never see proxy/HTML or
+    // JSON parser fragments.
+    if (error instanceof Error) {
+      error.message = userFacingApiError(
+        error,
+        "The application service is temporarily unavailable. Check your connection and try again.",
+      );
+    }
+    if (!isUnauthorizedError(error)) return;
+    // A protected query can otherwise keep rendering its last successful data
+    // after the HttpOnly session cookie expires. Clear the entire authenticated
+    // cache before returning the application to the login shell.
+    queryClient.clear();
+    announceSessionExpired();
+  }
+
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: handleProtectedRequestError }),
+    mutationCache: new MutationCache({ onError: handleProtectedRequestError }),
+  });
+
+  const stopWorkspaceSync = installDataWorkspaceSync(() => {
+    // The cookie is shared across tabs; the user/access payload and query cache
+    // are document-local. Freeze requests before resetting both with one reload.
+    void queryClient.cancelQueries();
+    queryClient.clear();
+    clearAssistantSession();
+    const overview = new URL(window.location.href);
+    overview.search = "";
+    overview.hash = "/";
+    window.history.replaceState(null, "", overview);
+    window.location.reload();
+  });
+  if (import.meta.hot) import.meta.hot.dispose(stopWorkspaceSync);
+
+  const getTRPCUrl = () =>
+    `${resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD)}/trpc`;
+
+  const trpcClient = trpc.createClient({
+    links: [
+      splitLink({
+        // An assistant cancellation must close its own request even while an
+        // unrelated dashboard request is still in flight.
+        condition: (op) =>
+          op.path === "assistant.ask" || op.path === "assistant.askSelected",
+        true: httpLink({
+          url: getTRPCUrl(),
+          transformer: superjson,
+          fetch: fetchInDataWorkspace,
+        }),
+        false: httpBatchLink({
+          url: getTRPCUrl(),
+          transformer: superjson,
+          fetch: fetchInDataWorkspace,
+        }),
+      }),
+    ],
+  });
+
+  createRoot(document.getElementById("root")!).render(
+    <trpc.Provider client={trpcClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider switchable>
+          <App />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </trpc.Provider>,
+  );
 }
 
-const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: handleProtectedRequestError }),
-  mutationCache: new MutationCache({ onError: handleProtectedRequestError }),
-});
-
-const stopWorkspaceSync = installDataWorkspaceSync(() => {
-  // The cookie is shared across tabs; the user/access payload and query cache
-  // are document-local. Freeze requests before resetting both with one reload.
-  void queryClient.cancelQueries();
-  queryClient.clear();
-  clearAssistantSession();
-  const overview = new URL(window.location.href);
-  overview.search = "";
-  overview.hash = "/";
-  window.history.replaceState(null, "", overview);
-  window.location.reload();
-});
-if (import.meta.hot) import.meta.hot.dispose(stopWorkspaceSync);
-
-const getTRPCUrl = () =>
-  `${resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD)}/trpc`;
-
-const trpcClient = trpc.createClient({
-  links: [
-    splitLink({
-      // An assistant cancellation must close its own request even while an
-      // unrelated dashboard request is still in flight.
-      condition: (op) =>
-        op.path === "assistant.ask" || op.path === "assistant.askSelected",
-      true: httpLink({
-        url: getTRPCUrl(),
-        transformer: superjson,
-        fetch: fetchInDataWorkspace,
-      }),
-      false: httpBatchLink({
-        url: getTRPCUrl(),
-        transformer: superjson,
-        fetch: fetchInDataWorkspace,
-      }),
-    }),
-  ],
-});
-
-createRoot(document.getElementById("root")!).render(
-  <trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider switchable>
-        <App />
-      </ThemeProvider>
-    </QueryClientProvider>
-  </trpc.Provider>,
-);
+// One decision per document, taken from the address before anything starts.
+if (visitorDemo)
+  void import("./demo/start").then(
+    ({ startDemo }) => startDemo(document.getElementById("root")!),
+    // An unreachable file must not leave an empty page.
+    () => window.location.replace("/"),
+  );
+else startWorkspace();

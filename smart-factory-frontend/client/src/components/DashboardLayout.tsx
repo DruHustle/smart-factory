@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LogOut, PanelLeft, Bell, ChevronDown } from "lucide-react";
+import { LogIn, LogOut, PanelLeft, Bell, ChevronDown } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
@@ -44,6 +44,13 @@ import { hasMinimumRole } from "@/lib/access";
 import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
 import { hostedWorkspace, portalSecurity } from "@/lib/portal-account";
 import { OnesaLockup } from "@/components/OnesaLockup";
+import { DemoBar } from "@/components/DemoBar";
+import {
+  demoRegisterHref,
+  demoRoute,
+  demoSignInHref,
+  visitorDemo,
+} from "@/lib/visitor-demo";
 
 const menuItems = primaryDestinations;
 const groups = navigationGroups;
@@ -282,6 +289,7 @@ function DashboardLayoutContent({
   function renderGroup(group: (typeof groups)[number]) {
     const items = group.items.filter(
       (i) =>
+        (!visitorDemo || demoRoute(i.path) === "screen") &&
         (!["/demo", "/sandbox"].includes(i.path) || user?.access?.demoOnly) &&
         (!hostedWorkspace ||
           i.path !== "/administration" ||
@@ -457,56 +465,60 @@ function DashboardLayoutContent({
           </SidebarContent>
 
           <SidebarFooter className="p-3 border-t border-sidebar-border space-y-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  data-account-menu=""
-                  className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-sidebar-accent transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="sr-only">Open account menu: </span>
-                  <Avatar
-                    aria-hidden="true"
-                    className="h-9 w-9 border border-sidebar-border shrink-0"
+            {visitorDemo ? (
+              <DemoAccountLinks collapsed={isCollapsed} />
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    data-account-menu=""
+                    className="flex items-center gap-3 rounded-lg px-1 py-1 hover:bg-sidebar-accent transition-colors w-full text-left group-data-[collapsible=icon]:justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <AvatarFallback className="text-xs font-medium bg-primary/20 text-primary">
-                      {user?.name?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <p className="text-sm font-medium truncate leading-none text-sidebar-foreground">
-                      {user?.name || "-"}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate mt-1.5">
-                      {user?.email || "-"}
-                    </p>
-                  </div>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="dark w-48"
-                data-theme-scope="fixed-dark"
-              >
-                {!user?.access?.demoOnly &&
-                  (hostedWorkspace ? (
-                    // Hosted passwords and security live in the Onesa account.
-                    <DropdownMenuItem asChild>
-                      <a href={portalSecurity}>Manage Onesa account</a>
-                    </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem asChild>
-                      <Link href="/account/password">Change password</Link>
-                    </DropdownMenuItem>
-                  ))}
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="cursor-pointer text-destructive focus:text-destructive"
+                    <span className="sr-only">Open account menu: </span>
+                    <Avatar
+                      aria-hidden="true"
+                      className="h-9 w-9 border border-sidebar-border shrink-0"
+                    >
+                      <AvatarFallback className="text-xs font-medium bg-primary/20 text-primary">
+                        {user?.name?.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+                      <p className="text-sm font-medium truncate leading-none text-sidebar-foreground">
+                        {user?.name || "-"}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate mt-1.5">
+                        {user?.email || "-"}
+                      </p>
+                    </div>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="dark w-48"
+                  data-theme-scope="fixed-dark"
                 >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {!user?.access?.demoOnly &&
+                    (hostedWorkspace ? (
+                      // Hosted passwords and security live in the Onesa account.
+                      <DropdownMenuItem asChild>
+                        <a href={portalSecurity}>Manage Onesa account</a>
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem asChild>
+                        <Link href="/account/password">Change password</Link>
+                      </DropdownMenuItem>
+                    ))}
+                  <DropdownMenuItem
+                    onClick={logout}
+                    className="cursor-pointer text-destructive focus:text-destructive"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sign out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </SidebarFooter>
         </Sidebar>
         <div
@@ -552,7 +564,10 @@ function DashboardLayoutContent({
         tabIndex={-1}
         className="min-w-0 max-w-full overflow-x-clip bg-background"
       >
-        <header className="sticky top-0 z-40 flex h-16 min-w-0 items-center justify-between gap-2 border-b bg-background/95 px-3 max-[359px]:h-auto max-[359px]:flex-wrap max-[359px]:py-2 md:px-6">
+        {visitorDemo && <DemoBar />}
+        <header
+          className={`sticky ${visitorDemo ? "top-12" : "top-0"} z-40 flex h-16 min-w-0 items-center justify-between gap-2 border-b bg-background/95 px-3 max-[359px]:h-auto max-[359px]:flex-wrap max-[359px]:py-2 md:px-6`}
+        >
           <div className="flex min-w-0 items-center gap-2">
             <SidebarTrigger aria-label="Toggle navigation" />
             <span className="hidden truncate text-sm font-medium max-[359px]:block sm:block">
@@ -560,7 +575,7 @@ function DashboardLayoutContent({
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1 max-[359px]:w-full max-[359px]:justify-end">
-            <DataWorkspaceSwitch />
+            {!visitorDemo && <DataWorkspaceSwitch />}
             <ThemeMenu />
             <Button asChild variant="ghost" size="icon">
               <Link
@@ -594,5 +609,30 @@ function DashboardLayoutContent({
         </div>
       </SidebarInset>
     </>
+  );
+}
+
+/** The demo has no account of its own, only the way to a real one. */
+function DemoAccountLinks({ collapsed }: { collapsed: boolean }) {
+  if (collapsed)
+    return (
+      <Button asChild size="icon" aria-label="Sign in" title="Sign in">
+        <a href={demoSignInHref}>
+          <LogIn className="size-4" aria-hidden="true" />
+        </a>
+      </Button>
+    );
+  return (
+    <div className="grid gap-2">
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        See your own machines here.
+      </p>
+      <Button asChild size="sm" className="h-10">
+        <a href={demoSignInHref}>Sign in</a>
+      </Button>
+      <Button asChild size="sm" variant="ghost" className="h-10">
+        <a href={demoRegisterHref}>Create account</a>
+      </Button>
+    </div>
   );
 }

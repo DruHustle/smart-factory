@@ -1,5 +1,6 @@
 import { currentSample } from "@shared/measurements";
 import { monitoringFilters } from "@/lib/list-filters";
+import { visitorDemo } from "@/lib/visitor-demo";
 import {
   EvidencePath,
   EquipmentSymbol,
@@ -331,7 +332,9 @@ export default function Monitoring() {
           ? "Updates paused"
           : !active
             ? "Updates paused while hidden or offline"
-            : "Automatic refresh every 30 seconds"}
+            : visitorDemo
+              ? "Sample values, updated every few seconds"
+              : "Automatic refresh every 30 seconds"}
       </p>
       {sources.isLoading ? (
         <EmptyState title="Loading observation sources…" />

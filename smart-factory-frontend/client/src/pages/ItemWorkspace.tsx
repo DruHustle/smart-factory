@@ -1,3 +1,5 @@
+import { visitorDemo } from "@/lib/visitor-demo";
+import { machineState, machineStateLabels } from "@shared/machine-state";
 import { LinkedModelPreview } from "@/components/workspace/OverviewGraphics";
 import { ObservationValues } from "@/components/workspace/ObservationValues";
 import DeviceActions from "@/components/workspace/DeviceActions";
@@ -153,6 +155,14 @@ export default function ItemWorkspace() {
     connections.data?.some((c) => c.protocol === "ada031_v4_serial")
   )
     sections.push(["control", "Control"]);
+  if (visitorDemo)
+    // Device setup needs an account and a real device.
+    sections = sections.filter(
+      ([id]) =>
+        !["connections", "connectivity", "diagnostics", "firmware"].includes(
+          id,
+        ),
+    );
   const section = params.section ?? "overview";
   const is3D =
     ["3d", "components", "observations", "views"].includes(section) &&
@@ -185,7 +195,7 @@ export default function ItemWorkspace() {
             <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               Source status <StatusBadge status={i.status} />
             </span>
-            {i.kind !== "device" && (
+            {i.kind !== "device" && !visitorDemo && (
               <Button asChild size="sm" variant="outline">
                 <Link
                   href={`/assistant?asset=${encodeURIComponent(i.identifier)}`}
@@ -195,7 +205,7 @@ export default function ItemWorkspace() {
                 </Link>
               </Button>
             )}
-            {gateway && (
+            {gateway && !visitorDemo && (
               <Button asChild size="sm" variant="outline">
                 <Link
                   href={`/connectivity?gateway=${encodeURIComponent(i.identifier)}`}
@@ -292,6 +302,7 @@ export default function ItemWorkspace() {
         }}
       >
         {i.kind === "asset" &&
+          !visitorDemo &&
           ["telemetry", "connections"].includes(section) && (
             <AssetConnectivity assetId={i.identifier} />
           )}
@@ -320,7 +331,9 @@ export default function ItemWorkspace() {
               engineering={engineering}
               returnTo={safeReturn}
             />
-            {i.kind === "asset" && <AssetConnectivity assetId={i.identifier} />}
+            {i.kind === "asset" && !visitorDemo && (
+              <AssetConnectivity assetId={i.identifier} />
+            )}
             {engineering && i.kind === "asset" && (
               <Suspense
                 fallback={<EmptyState title="Loading engineering summary…" />}
@@ -415,9 +428,17 @@ function ItemOverview({
           {i.kind !== "device" && (
             <>
               <dt className="text-muted-foreground">Operating state</dt>
-              <dd>Unknown</dd>
-              <dt className="text-muted-foreground">Asset condition</dt>
-              <dd>Unknown</dd>
+              <dd>
+                {visitorDemo
+                  ? machineStateLabels[machineState(i, { simulation: true })]
+                  : "Unknown"}
+              </dd>
+              {!visitorDemo && (
+                <>
+                  <dt className="text-muted-foreground">Asset condition</dt>
+                  <dd>Unknown</dd>
+                </>
+              )}
             </>
           )}
           <dt className="text-muted-foreground">AAS</dt>

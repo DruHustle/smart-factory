@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import { useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -1117,7 +1118,7 @@ export function OperationsPanel({
           </div>
         )}
       </div>
-      {data.demo && (
+      {data.demo && !visitorDemo && (
         <label className="flex flex-wrap items-center gap-2 text-sm">
           Recorded scenario
           <select

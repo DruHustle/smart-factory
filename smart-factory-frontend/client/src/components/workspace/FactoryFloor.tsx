@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import type { PhysicalDimensions } from "@shared/named-factory";
 import { useEffect, useRef, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
@@ -143,7 +144,9 @@ export function FactoryFloor({
   );
   const [workspaceLocation, navigateWorkspace] = useWorkspaceLocation();
   const viewParams = new URLSearchParams(workspaceLocation.split("?")[1] ?? "");
-  const view = resolveFloorView(viewParams.get("floorView"));
+  const requestedView = resolveFloorView(viewParams.get("floorView"));
+  const view =
+    visitorDemo && requestedView === "infrastructure" ? "3d" : requestedView;
   const setView = (nextView: FloorView) => {
     const next = new URLSearchParams(viewParams);
     if (nextView === "3d") next.delete("floorView"); else next.set("floorView", nextView);
@@ -365,6 +368,8 @@ export function FactoryFloor({
           <p className="mt-1 text-xs text-muted-foreground">
             {visible.length} of {items.length} items shown ·{" "}
             {layoutDocument ? layoutDocument.zones.length : zones.length} zones
+            {/* Fullscreen covers the line that names the demo. */}
+            {visitorDemo && fullscreen.expanded && " · Demo with sample data"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -496,7 +501,10 @@ export function FactoryFloor({
                 Icon: Server,
               },
             ] as const
-          ).map(({ mode, label, name, Icon }) => (
+          )
+            // Service health and security evidence belong to a real installation.
+            .filter(({ mode }) => !visitorDemo || mode !== "infrastructure")
+            .map(({ mode, label, name, Icon }) => (
             <Button
               key={mode}
               size="sm"

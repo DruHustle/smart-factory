@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { listPage } from "@/lib/list-filters";
 import { useState } from "react";
@@ -98,8 +99,9 @@ export default function Notifications() {
       />
       {user?.access?.demoOnly && (
         <p className="rounded-md border border-info/40 bg-info/5 p-3 text-sm">
-          Read-only simulated inbox. These updates are isolated to this shared
-          demonstration identity. No email was sent.
+          {visitorDemo
+            ? "Sample updates for this demo. No email was sent."
+            : "Read-only simulated inbox. These updates are isolated to this shared demonstration identity. No email was sent."}
         </p>
       )}
       <SectionNav
