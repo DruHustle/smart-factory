@@ -39,20 +39,6 @@
   background: #ff8c42;
   color: #1d0f05;
 }
-.opening-bar button {
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--opening-text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 550;
-}
-.opening-bar button:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
-}
 
 /* Sign-in, registration, recovery and approval: artwork beside the form. */
 .entry {
@@ -278,9 +264,6 @@
   line-height: 1.04;
   letter-spacing: -0.04em;
   text-wrap: balance;
-}
-.welcome-body h2:focus {
-  outline: none;
 }
 .welcome-heading p,
 .welcome-passport p {

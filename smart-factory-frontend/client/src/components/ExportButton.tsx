@@ -1,3 +1,4 @@
+import { accountNeeded } from "@/lib/visitor-demo";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ export function ExportButton({
   const [isExporting, setIsExporting] = useState(false);
 
   const handleExport = async (format: "html" | "pdf") => {
+    if (accountNeeded("Exporting a report")) return;
     setIsExporting(true);
     try {
       if (format === "html") {

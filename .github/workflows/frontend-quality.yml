@@ -327,6 +327,8 @@ jobs:
       run: pnpm exec playwright test --config=playwright.overview-contract.config.ts
       env:
         CAD_EVIDENCE_DIR: test-results/cad-exports
+    - name: Verify the open demo without an API
+      run: pnpm exec playwright test --config=playwright.open-demo.config.ts
     - name: Verify NVIDIA references on the factory floor
       run: pnpm exec playwright test --config=playwright.nvidia-floor.config.ts
     - name: Audit actual browser engineering downloads

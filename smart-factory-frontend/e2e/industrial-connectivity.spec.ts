@@ -11,6 +11,7 @@ import {
   requiredCapabilities,
   runtimeContractVersion,
 } from "../shared/runtime-contract";
+import type { InventoryItem } from "../shared/inventory";
 
 const baseConnection: IndustrialConnection = {
   connectionId: "pump-controller",
@@ -51,6 +52,41 @@ const baseConnection: IndustrialConnection = {
   ],
 };
 
+// The pump sends two pressures and no speed, so nothing says whether it runs.
+const pump: InventoryItem = {
+  ref: "asset:101",
+  kind: "asset",
+  id: "101",
+  name: "Pump P-101",
+  identifier: "urn:example:pump101",
+  itemType: "pump",
+  location: "Process room",
+  zone: null,
+  configured: true,
+  route: "gateway-01",
+  status: "unknown",
+  lastObserved: null,
+  sampleAt: null,
+  mode: "live",
+  quality: "unknown",
+  freshnessMs: null,
+  lifecycle: null,
+  aas: true,
+  equipmentId: null,
+  firmware: null,
+};
+const gateway: InventoryItem = {
+  ...pump,
+  ref: "device:1",
+  kind: "device",
+  id: "1",
+  name: "Factory gateway",
+  identifier: "gateway-01",
+  itemType: "gateway",
+  status: "live",
+  aas: false,
+};
+
 async function fixture(
   page: Page,
   options: {
@@ -61,6 +97,8 @@ async function fixture(
     assetDetail?: boolean;
     probeUnconfirmed?: boolean;
     publicationUnconfirmed?: boolean;
+    /** The server answers the floor request, and only this one, with an error. */
+    floorError?: "FORBIDDEN" | "INTERNAL_SERVER_ERROR";
   } = {},
 ) {
   const role = options.role ?? "engineer";
@@ -239,27 +277,40 @@ async function fixture(
           value = [];
           break;
         case "inventory.item":
+          value = pump;
+          break;
+        case "factory.floor":
+          if (options.floorError)
+            return {
+              error: superjson.serialize({
+                message: "The factory floor could not be loaded.",
+                code: options.floorError === "FORBIDDEN" ? -32003 : -32603,
+                data: {
+                  code: options.floorError,
+                  httpStatus: options.floorError === "FORBIDDEN" ? 403 : 500,
+                  path: procedure,
+                },
+              }),
+            };
           value = {
-            ref: "asset:101",
-            kind: "asset",
-            id: "101",
-            name: "Pump P-101",
-            identifier: "urn:example:pump101",
-            itemType: "pump",
-            location: "Process room",
-            zone: null,
-            configured: true,
-            route: "gateway-01",
-            status: "unknown",
-            lastObserved: null,
-            sampleAt: null,
-            mode: "live",
-            quality: "unknown",
-            freshnessMs: null,
-            lifecycle: null,
-            aas: true,
-            equipmentId: null,
-            firmware: null,
+            items: [pump, gateway],
+            total: 2,
+            groups: [pump, gateway].map(({ kind, itemType }) => ({
+              kind,
+              itemType,
+              equipment: false,
+              count: 1,
+            })),
+            links: [
+              {
+                from: gateway.ref,
+                to: pump.ref,
+                kind: "acquisition",
+                label: "modbus_tcp",
+              },
+            ],
+            complete: true,
+            sampledAt: new Date().toISOString(),
           };
           break;
         case "security.availability":
@@ -592,6 +643,13 @@ test("saving a desired deletion retains published acquisition until the new revi
   expect(result.errors).toEqual([]);
 });
 
+const operatingState = (page: Page) =>
+  page
+    .getByRole("heading", { name: "Item details", exact: true })
+    .locator("..")
+    .locator("dt", { hasText: "Operating state" })
+    .locator("+ dd");
+
 test("asset detail keeps bound signals separate and distinguishes historical source evidence", async ({
   page,
 }) => {
@@ -621,9 +679,39 @@ test("asset detail keeps bound signals separate and distinguishes historical sou
       .getByRole("link", { name: "Gateway gateway-01", exact: true })
       .first(),
   ).toHaveAttribute("href", "#/connectivity?gateway=gateway-01");
+  await expect(operatingState(page)).toHaveText("No current evidence");
   expect(result.writes).toEqual([]);
   expect(result.errors).toEqual([]);
 });
+
+for (const floorError of ["FORBIDDEN", "INTERNAL_SERVER_ERROR"] as const)
+  test(`asset detail stays usable when the floor answers ${floorError}`, async ({
+    page,
+  }) => {
+    const result = await fixture(page, {
+      assetDetail: true,
+      role: "viewer",
+      floorError,
+    });
+    await expect(operatingState(page)).toHaveText("Unavailable", {
+      timeout: 20000,
+    });
+    await expect(
+      page.getByRole("heading", { name: "Pump P-101", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Observed evidence", exact: true }),
+    ).toBeVisible();
+    const signals = page.getByRole("list", {
+      name: "Bound industrial signals",
+    });
+    await expect(signals.getByRole("listitem")).toHaveCount(2);
+    await expect(signals.getByText("2.5 bar", { exact: true })).toBeVisible();
+    // The state is the only part of the page that is missing.
+    await expect(page.getByText("Unavailable", { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(result.errors).toEqual([]);
+  });
 
 for (const unconfirmed of [false, true])
   test(`OPC UA ${unconfirmed ? "unconfirmed" : "pending"} test waits for a correlated gateway result`, async ({

@@ -63,13 +63,13 @@ const ChangePassword = lazy(() => import("./pages/ChangePassword"));
 const FactoryWelcome = lazy(() => import("./pages/FactoryWelcome"));
 
 // Keep hash query context available to each workspace while matching the route path.
-function useHashPath(): ReturnType<typeof useHashLocation> {
+export function useHashPath(): ReturnType<typeof useHashLocation> {
   const [location, navigate] = useHashLocation();
   return [location.split("?")[0], navigate];
 }
 useHashPath.hrefs = (href: string) => "#" + href;
 
-function RouteLoading() {
+export function RouteLoading() {
   return (
     <div
       role="status"
@@ -106,7 +106,7 @@ function ManagedRecoveryRedirect() {
   return <a href={identityRecovery}>Open sign-in to recover your account</a>;
 }
 
-function AppRouter() {
+export function AppRouter() {
   const { user, isLoading, logout, refreshUser } = useAuth();
   const [location] = useHashLocation();
   const path = location.split("?")[0];

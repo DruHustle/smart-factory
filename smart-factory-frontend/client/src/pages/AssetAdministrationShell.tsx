@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import { currentSample } from "@shared/measurements";
 import { authoredDemoAas } from "@shared/demo-asset-projection";
 import { demoPassportPath } from "@shared/demo-passport";
@@ -739,61 +740,63 @@ export default function AssetAdministrationShell({
                   </CardContent>
                 </Card>
               )}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Lifecycle management</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Label htmlFor="lifecycle-stage">Move to stage</Label>
-                  <Select
-                    value={nextStage}
-                    onValueChange={(value) =>
-                      setNextStage(value as typeof nextStage)
-                    }
-                    disabled={asset.isDemo}
-                  >
-                    <SelectTrigger id="lifecycle-stage">
-                      <SelectValue placeholder="Select next stage" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableStages.map((stage) => (
-                        <SelectItem
-                          key={stage}
-                          value={stage}
-                          className="capitalize"
-                        >
-                          {stage}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Label htmlFor="lifecycle-note">Change note</Label>
-                  <Input
-                    id="lifecycle-note"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Reason, work order, or engineering reference"
-                    disabled={asset.isDemo}
-                  />
-                  <Button
-                    className="w-full"
-                    disabled={
-                      asset.isDemo || !nextStage || transition.isPending
-                    }
-                    onClick={() =>
-                      nextStage &&
-                      transition.mutate({
-                        id: asset.id,
-                        toStage: nextStage,
-                        note: note || undefined,
-                      })
-                    }
-                  >
-                    <ArrowRight className="h-4 w-4" />
-                    Record lifecycle transition
-                  </Button>
-                </CardContent>
-              </Card>
+              {!visitorDemo && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Lifecycle management</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Label htmlFor="lifecycle-stage">Move to stage</Label>
+                    <Select
+                      value={nextStage}
+                      onValueChange={(value) =>
+                        setNextStage(value as typeof nextStage)
+                      }
+                      disabled={asset.isDemo}
+                    >
+                      <SelectTrigger id="lifecycle-stage">
+                        <SelectValue placeholder="Select next stage" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableStages.map((stage) => (
+                          <SelectItem
+                            key={stage}
+                            value={stage}
+                            className="capitalize"
+                          >
+                            {stage}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Label htmlFor="lifecycle-note">Change note</Label>
+                    <Input
+                      id="lifecycle-note"
+                      value={note}
+                      onChange={(event) => setNote(event.target.value)}
+                      placeholder="Reason, work order, or engineering reference"
+                      disabled={asset.isDemo}
+                    />
+                    <Button
+                      className="w-full"
+                      disabled={
+                        asset.isDemo || !nextStage || transition.isPending
+                      }
+                      onClick={() =>
+                        nextStage &&
+                        transition.mutate({
+                          id: asset.id,
+                          toStage: nextStage,
+                          note: note || undefined,
+                        })
+                      }
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                      Record lifecycle transition
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </>
         )}

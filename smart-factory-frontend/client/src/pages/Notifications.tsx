@@ -1,3 +1,4 @@
+import { visitorDemo } from "@/lib/visitor-demo";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { listPage } from "@/lib/list-filters";
 import { useState } from "react";
@@ -98,8 +99,9 @@ export default function Notifications() {
       />
       {user?.access?.demoOnly && (
         <p className="rounded-md border border-info/40 bg-info/5 p-3 text-sm">
-          Read-only simulated inbox. These updates are isolated to this shared
-          demonstration identity. No email was sent.
+          {visitorDemo
+            ? "Sample updates for this demo. No email was sent."
+            : "Read-only simulated inbox. These updates are isolated to this shared demonstration identity. No email was sent."}
         </p>
       )}
       <SectionNav
@@ -140,14 +142,16 @@ export default function Notifications() {
           ) : !query.data?.items.length ? (
             <EmptyState
               title={
-                user?.access?.demoOnly
+                user?.access?.demoOnly && !visitorDemo
                   ? "Personal inbox is private"
                   : "No matching updates"
               }
               description={
-                user?.access?.demoOnly
-                  ? "The shared walkthrough has no private account inbox or email actions."
-                  : "Adjust the filters or return when an incident is assigned to your account."
+                visitorDemo
+                  ? "Choose another view or change the search."
+                  : user?.access?.demoOnly
+                    ? "The shared walkthrough has no private account inbox or email actions."
+                    : "Adjust the filters or return when an incident is assigned to your account."
               }
             />
           ) : (

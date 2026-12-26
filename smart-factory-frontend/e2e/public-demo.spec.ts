@@ -20,9 +20,15 @@ test("hosted visitors explore Factory without making a session request", async (
   expect(apiRequests).toEqual([]);
 
   await page.goBack();
-  await page.getByRole("link", { name: "Sign in to open alerts and incidents" }).click();
+  await page.getByRole("link", { name: "Open alerts and incidents in the demo" }).click();
+  await expect(page.getByText("Demo with sample data")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Alerts", exact: true })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/demo");
+  expect(apiRequests).toEqual([]);
+
+  await page.goto(hosted.href);
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-  expect(new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("returnTo")).toBe("#/alerts");
   await expect(page.getByRole("group", { name: "Demo accounts" })).toHaveCount(0);
   expect(apiRequests.some((url) => url.includes("auth.demoAccounts"))).toBe(false);
 });

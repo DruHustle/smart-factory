@@ -42,6 +42,16 @@ async function workspaceFixture(
     actionsError?: boolean;
     incidentPage?: boolean;
     directDeviceObservation?: boolean;
+    /** One device sends the speed of system 01, in seconds before the answer. */
+    speed?: {
+      age: number;
+      moreMachines?: number;
+      /** System 01 has the speed in its own newest sample. */
+      own?: boolean;
+      rpm?: number;
+      /** Seconds by which the server time has moved on. */
+      later?: number;
+    };
   } = { floor: "normal" },
 ) {
   let signedIn = true;
@@ -134,6 +144,56 @@ async function workspaceFixture(
           },
         },
       };
+    }
+    if (control.speed) {
+      const evidence = { eligible: true, validForMs: 30000 },
+        at = Date.now() + (control.speed.later ?? 0) * 1000,
+        rpm = control.speed.rpm ?? 1480;
+      // The newest sample of the machine itself has no speed and no unit.
+      items[0] = {
+        ...items[0],
+        sampleAt: at - 1000,
+        values: { temperature: 140 },
+        measurements: {
+          temperature: {
+            sourceValue: 140,
+            sourceUnit: null,
+            canonicalValue: null,
+            canonicalUnit: null,
+            conversionVersion: null,
+            quality: "good",
+          },
+        },
+        evidence,
+      };
+      items[5] = {
+        ...items[5],
+        sampleAt: at - control.speed.age * 1000,
+        values: { rpm },
+        measurements: {
+          rpm: {
+            sourceValue: rpm,
+            sourceUnit: "rpm",
+            canonicalValue: rpm,
+            canonicalUnit: "rpm",
+            conversionVersion: "sf-units-v1",
+            quality: "good",
+          },
+        },
+        evidence,
+      };
+      if (control.speed.own) {
+        const { sampleAt, values, measurements } = items[5];
+        items[0] = { ...items[0], sampleAt, values, measurements };
+      }
+      for (let n = 101; n <= 100 + (control.speed.moreMachines ?? 0); n++)
+        items.push({
+          ...items[4],
+          ref: `asset:${n}`,
+          id: String(n),
+          name: `${mode} system ${n}`,
+          identifier: `${mode.toLowerCase()}-source-${n}`,
+        });
     }
     const groups = [
       { kind: "asset", itemType: "pump", equipment: true, count: 2 },
@@ -502,6 +562,8 @@ async function workspaceFixture(
                   message: "Pressure below configured threshold",
                   severity: "critical",
                   createdAt: new Date("2026-10-31T12:00:00Z"),
+                  assetId: null,
+                  deviceId: 6,
                   deviceName: "Compressor pressure sensor",
                   assignedToName: "Operator",
                   assignedToId: 12,
@@ -585,7 +647,9 @@ async function workspaceFixture(
               },
             ],
             complete: true,
-            sampledAt: new Date().toISOString(),
+            sampledAt: new Date(
+              Date.now() + (control.speed?.later ?? 0) * 1000,
+            ).toISOString(),
           };
           break;
         case "networkDiagnostics.overview":
@@ -2423,10 +2487,162 @@ test("An offline source does not declare the asset stopped or unhealthy", async 
     .locator("..");
   await expect(
     details.locator("dt", { hasText: "Operating state" }).locator("+ dd"),
-  ).toHaveText("Unknown");
+  ).toHaveText("No current evidence");
   await expect(
     details.locator("dt", { hasText: "Asset condition" }).locator("+ dd"),
   ).toHaveText("Unknown");
+});
+
+test("Machines now says what the evidence says, and stops saying it", async ({
+  page,
+  context,
+}) => {
+  const speed = { age: 2 };
+  await page.clock.install();
+  await workspaceFixture(page, false, { floor: "normal", viewer: true, speed });
+  await page.goto("/#/");
+  const now = page.getByRole("region", { name: "Machines now" });
+  const machine = now.getByRole("link", { name: /system 01/ });
+  await expect(machine).toContainText("Running");
+  await expect(machine).toContainText("1,480 rpm");
+  // The other value has no verified unit.
+  await expect(now).not.toContainText("140");
+  await expect(now.getByRole("link", { name: /system 02/ })).toContainText(
+    "No current evidence",
+  );
+
+  // The item page gives the same answer.
+  await machine.click();
+  await expect(operatingState(page)).toHaveText("Running");
+  await page.getByRole("link", { name: "Return to overview" }).click();
+  await expect(machine).toContainText("Running");
+
+  // A wall screen without a network does not keep showing the last state.
+  await context.setOffline(true);
+  await page.clock.runFor(80000);
+  await expect(machine).toContainText("No current evidence");
+  await expect(now).not.toContainText("rpm");
+  await expect(now).toContainText("No update since");
+  await context.setOffline(false);
+  await expect(machine).toContainText("1,480 rpm");
+
+  // The section stays when the readings stop.
+  speed.age = 40;
+  await page.getByRole("button", { name: "Refresh overview" }).click();
+  await expect(now).toContainText(
+    "The latest messages give no current verified speed that can be matched to a machine. Last speed matched here:",
+  );
+  await expect(now).not.toContainText("rpm");
+});
+
+const operatingState = (page: Page) =>
+  page
+    .getByRole("heading", { name: "Item details" })
+    .locator("..")
+    .locator("dt", { hasText: "Operating state" })
+    .locator("+ dd");
+/** Every text of the operating state while this many seconds pass. */
+async function statesDuring(page: Page, seconds: number) {
+  const seen = new Set<string | null>();
+  for (let second = 0; second < seconds; second++) {
+    await page.clock.runFor(1000);
+    seen.add(await operatingState(page).textContent());
+  }
+  return [...seen];
+}
+
+test("An item opened a while after the floor answer keeps its state", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const requests = await workspaceFixture(page, false, {
+      floor: "normal",
+      viewer: true,
+      speed: { age: 2 },
+    }),
+    floors = () =>
+      requests.filter(({ procedure }) => procedure === "factory.floor").length;
+  await page.goto("/#/");
+  const machine = page
+    .getByRole("region", { name: "Machines now" })
+    .getByRole("link", { name: /system 01/ });
+  await expect(machine).toContainText("Running");
+  expect(floors()).toBe(1);
+  await page.clock.runFor(28000);
+  await machine.click();
+  await expect(operatingState(page)).toHaveText("Running");
+  await expect.poll(floors).toBe(2);
+  expect(await statesDuring(page, 65)).toEqual(["Running"]);
+  expect(floors()).toBe(3);
+});
+
+test("An item says when the floor could not be loaded", async ({ page }) => {
+  await page.clock.install();
+  await workspaceFixture(page, false, {
+    floor: "error",
+    viewer: true,
+    speed: { age: 2, own: true },
+  });
+  await page.goto("/#/inventory/asset%3A1");
+  await expect(operatingState(page)).toHaveText("Checking…");
+  await page.clock.runFor(10000);
+  await expect(operatingState(page)).toHaveText("Unavailable");
+  // The next attempts do not switch the text back.
+  expect(await statesDuring(page, 70)).toEqual(["Unavailable"]);
+});
+
+test("A newer speed that does not fit the state reloads the floor once", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const speed = { age: 2, own: true, rpm: 1480, later: 0 };
+  const requests = await workspaceFixture(page, false, {
+      floor: "normal",
+      viewer: true,
+      speed,
+    }),
+    floors = () =>
+      requests.filter(({ procedure }) => procedure === "factory.floor").length;
+  await page.goto("/#/inventory/asset%3A1");
+  await expect(operatingState(page)).toHaveText("Running");
+  expect(floors()).toBe(1);
+
+  // A newer speed that fits the state needs no reload.
+  Object.assign(speed, { rpm: 1500, later: 30 });
+  await page.clock.runFor(31000);
+  await expect(page.getByText("1,500 rpm")).toBeVisible();
+  await expect(operatingState(page)).toHaveText("Running");
+  expect(floors()).toBe(1);
+  await page.clock.runFor(30000);
+  await expect.poll(floors).toBe(2);
+
+  Object.assign(speed, { rpm: 0, later: 90 });
+  await page.clock.runFor(30000);
+  await expect(operatingState(page)).toHaveText("Standing");
+  await page.clock.runFor(5000);
+  expect(floors()).toBe(3);
+});
+
+test("Machines now starts with the machines that need attention", async ({
+  page,
+}) => {
+  await workspaceFixture(page, false, {
+    floor: "normal",
+    attention: true,
+    speed: { age: 2, moreMachines: 20 },
+  });
+  await page.goto("/#/");
+  const now = page.getByRole("region", { name: "Machines now" });
+  await expect(now.getByRole("link")).toHaveCount(8);
+  await expect(now.getByRole("link").first()).toContainText(
+    /system 01.*Needs attention/s,
+  );
+  await expect(now).toContainText("1 needs attention");
+  await expect(now).toContainText("25 no current evidence");
+  await now.getByRole("button", { name: "Show all 26 machines" }).click();
+  await expect(now.getByRole("link")).toHaveCount(26);
+  await now.getByRole("button", { name: "Show the first 8" }).click();
+  await expect(now.getByRole("link")).toHaveCount(8);
 });
 
 test("Overview links outstanding actions to their incident", async ({

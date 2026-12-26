@@ -667,7 +667,7 @@ function FactoryInventory({
       {issues.length > 0 && (
         <div className="rounded-lg border p-3">
           <h4 className="mb-2 text-sm font-semibold">
-            Equipment needing attention · {issues.length}
+            Equipment out of normal service · {issues.length}
           </h4>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {issues.slice(0, 9).map((item) => (

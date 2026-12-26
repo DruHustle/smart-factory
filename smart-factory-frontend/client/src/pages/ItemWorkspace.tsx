@@ -1,3 +1,13 @@
+import { visitorDemo } from "@/lib/visitor-demo";
+import {
+  floorReloadMs,
+  floorStaleMs,
+  machinesNow,
+  machineStateLabels,
+  speedContradicts,
+} from "@shared/machine-state";
+import { useDocumentActive } from "@/hooks/useDocumentActive";
+import { useFloorAnswerHolds } from "@/hooks/useFloorAnswerHolds";
 import { LinkedModelPreview } from "@/components/workspace/OverviewGraphics";
 import { ObservationValues } from "@/components/workspace/ObservationValues";
 import DeviceActions from "@/components/workspace/DeviceActions";
@@ -6,7 +16,7 @@ import {
   ItemTelemetry,
   AssetTelemetry,
 } from "@/components/workspace/ItemEvidence";
-import { lazy, Suspense, useRef, useEffect } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { loadEquipmentRenderer } from "@/components/equipment/loadRenderer";
 import { Link, useParams } from "wouter";
 import { useWorkspaceLocation as useHashLocation } from "@/lib/hashLocation";
@@ -153,6 +163,14 @@ export default function ItemWorkspace() {
     connections.data?.some((c) => c.protocol === "ada031_v4_serial")
   )
     sections.push(["control", "Control"]);
+  if (visitorDemo)
+    // Device setup needs an account and a real device.
+    sections = sections.filter(
+      ([id]) =>
+        !["connections", "connectivity", "diagnostics", "firmware"].includes(
+          id,
+        ),
+    );
   const section = params.section ?? "overview";
   const is3D =
     ["3d", "components", "observations", "views"].includes(section) &&
@@ -185,7 +203,7 @@ export default function ItemWorkspace() {
             <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
               Source status <StatusBadge status={i.status} />
             </span>
-            {i.kind !== "device" && (
+            {i.kind !== "device" && !visitorDemo && (
               <Button asChild size="sm" variant="outline">
                 <Link
                   href={`/assistant?asset=${encodeURIComponent(i.identifier)}`}
@@ -195,7 +213,7 @@ export default function ItemWorkspace() {
                 </Link>
               </Button>
             )}
-            {gateway && (
+            {gateway && !visitorDemo && (
               <Button asChild size="sm" variant="outline">
                 <Link
                   href={`/connectivity?gateway=${encodeURIComponent(i.identifier)}`}
@@ -292,6 +310,7 @@ export default function ItemWorkspace() {
         }}
       >
         {i.kind === "asset" &&
+          !visitorDemo &&
           ["telemetry", "connections"].includes(section) && (
             <AssetConnectivity assetId={i.identifier} />
           )}
@@ -320,7 +339,9 @@ export default function ItemWorkspace() {
               engineering={engineering}
               returnTo={safeReturn}
             />
-            {i.kind === "asset" && <AssetConnectivity assetId={i.identifier} />}
+            {i.kind === "asset" && !visitorDemo && (
+              <AssetConnectivity assetId={i.identifier} />
+            )}
             {engineering && i.kind === "asset" && (
               <Suspense
                 fallback={<EmptyState title="Loading engineering summary…" />}
@@ -374,6 +395,43 @@ export default function ItemWorkspace() {
     </div>
   );
 }
+/** The state from the same floor answer as the overview, so both always agree. */
+function OperatingState({ item }: { item: InventoryItem }) {
+  const { user } = useAuth(),
+    active = useDocumentActive(),
+    simulation = !!user?.access?.demoOnly;
+  const floor = trpc.factory.floor.useQuery(
+    { zone: "" },
+    {
+      staleTime: floorStaleMs,
+      refetchInterval: active ? floorReloadMs : false,
+      refetchIntervalInBackground: false,
+    },
+  );
+  const holds = useFloorAnswerHolds(floor.dataUpdatedAt);
+  const state = useMemo(
+    () =>
+      floor.data &&
+      machinesNow(floor.data, { simulation, holds }).find(
+        (machine) => machine.item.ref === item.ref,
+      )?.state,
+    [floor.data, simulation, holds, item.ref],
+  );
+  // The item reloads more often than the floor. When its newer speed does not
+  // fit the state, the floor loads once instead of contradicting it for a while.
+  const { refetch } = floor,
+    sampledAt = floor.data?.sampledAt,
+    outdated =
+      !!sampledAt &&
+      !!state &&
+      speedContradicts(item, state, sampledAt, simulation);
+  useEffect(() => {
+    if (outdated) void refetch({ cancelRefetch: false });
+  }, [outdated, item.sampleAt, sampledAt, refetch]);
+  // A failed first load stays "Unavailable" while the next attempt runs.
+  if (!floor.data) return floor.errorUpdatedAt ? "Unavailable" : "Checking…";
+  return machineStateLabels[state ?? "unknown"];
+}
 function ItemOverview({
   item: i,
   engineering,
@@ -415,9 +473,15 @@ function ItemOverview({
           {i.kind !== "device" && (
             <>
               <dt className="text-muted-foreground">Operating state</dt>
-              <dd>Unknown</dd>
-              <dt className="text-muted-foreground">Asset condition</dt>
-              <dd>Unknown</dd>
+              <dd>
+                <OperatingState item={i} />
+              </dd>
+              {!visitorDemo && (
+                <>
+                  <dt className="text-muted-foreground">Asset condition</dt>
+                  <dd>Unknown</dd>
+                </>
+              )}
             </>
           )}
           <dt className="text-muted-foreground">AAS</dt>

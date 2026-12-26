@@ -1,5 +1,6 @@
 import { currentSample } from "@shared/measurements";
 import { monitoringFilters } from "@/lib/list-filters";
+import { pauseSampleValues, visitorDemo } from "@/lib/visitor-demo";
 import {
   EvidencePath,
   EquipmentSymbol,
@@ -10,7 +11,7 @@ import { ObservationTrend } from "@/components/workspace/ObservationTrend";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { measurementValue } from "@shared/measurements";
 import { useAuth } from "@/contexts/AuthContext";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   RefreshCw,
@@ -57,6 +58,10 @@ export default function Monitoring() {
     active = useDocumentActive(),
     [paused, setPaused] = useState(false),
     [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    pauseSampleValues(paused);
+    return () => pauseSampleValues(false);
+  }, [paused]);
   const params = new URLSearchParams(location.split("?")[1] ?? "");
   const { search, type, status, scope, page } = monitoringFilters(
     params,
@@ -331,7 +336,9 @@ export default function Monitoring() {
           ? "Updates paused"
           : !active
             ? "Updates paused while hidden or offline"
-            : "Automatic refresh every 30 seconds"}
+            : visitorDemo
+              ? "Sample values, updated every few seconds"
+              : "Automatic refresh every 30 seconds"}
       </p>
       {sources.isLoading ? (
         <EmptyState title="Loading observation sources…" />

@@ -28,6 +28,9 @@ import {
 } from "@/components/workspace/Primitives";
 import { FactoryFloor } from "@/components/workspace/FactoryFloor";
 import type { FloorLink } from "@shared/factory-floor";
+import { floorReloadMs, floorStaleMs } from "@shared/machine-state";
+import { MachinesNow } from "@/components/workspace/MachinesNow";
+import { visitorDemo } from "@/lib/visitor-demo";
 import { OperationsWorkspace } from "@/components/operations/OperationsWorkspace";
 import { TimeZoneDialog } from "@/components/operations/OperationsPanel";
 import { DashboardTimeZone } from "@/components/workspace/DashboardTimeZone";
@@ -109,10 +112,13 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
   };
   const options = {
     staleTime: 30000,
-    refetchInterval: active ? 60000 : (false as const),
+    refetchInterval: active ? floorReloadMs : (false as const),
     refetchIntervalInBackground: false,
   };
-  const floor = trpc.factory.floor.useQuery({ zone: "" }, options);
+  const floor = trpc.factory.floor.useQuery(
+    { zone: "" },
+    { ...options, staleTime: floorStaleMs },
+  );
   const overview = trpc.analytics.getOverview.useQuery(undefined, options);
   const incidentPrioritySupported = useRuntimeCapability(
     "ot-incident-review-v1",
@@ -133,7 +139,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
   );
   const network = trpc.networkDiagnostics.overview.useQuery(
     { scenario: "normal" },
-    options,
+    { ...options, enabled: !visitorDemo },
   );
   const items = floor.data?.items ?? [],
     stats = overview.data;
@@ -176,7 +182,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
       overview.refetch(),
       ...(incidentPrioritySupported ? [incidents.refetch()] : []),
       ...(actionsSupported ? [actions.refetch()] : []),
-      network.refetch(),
+      ...(visitorDemo ? [] : [network.refetch()]),
     ]);
   };
   const kpis = [
@@ -243,7 +249,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
         action={
           <>
             <div className="overview-controls flex flex-wrap items-center gap-2">
-              <FactorySelector compact />
+              {!visitorDemo && <FactorySelector compact />}
               <select
                 aria-label="Overview time range"
                 value={rangeMs === 86400000 ? "24h" : "1h"}
@@ -269,6 +275,11 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
             {timezoneAction}
           </>
         }
+      />
+      <MachinesNow
+        floor={floor.data}
+        receivedAt={floor.dataUpdatedAt}
+        returnTo={location}
       />
       <section className="overview-summary" aria-label="Factory summary">
         <div className="overview-kpis">
@@ -424,7 +435,10 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
             </Card>
             {actionsSupported &&
             (actions.data?.items.length || actionPage > 0) ? (
-              <details className="mt-3 rounded-lg border bg-card p-3 text-xs">
+              <details
+                className="mt-3 rounded-lg border bg-card p-3 text-xs"
+                open={visitorDemo || undefined}
+              >
                 <summary className="cursor-pointer font-medium">
                   Follow-up ·{" "}
                   {actionPage
@@ -554,7 +568,10 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
         </div>
       </div>
       <OperationsWorkspace compact />
-      <details className="rounded-lg border bg-card px-4 py-2 text-xs">
+      <details
+        className="rounded-lg border bg-card px-4 py-2 text-xs"
+        hidden={visitorDemo}
+      >
         <summary className="cursor-pointer font-medium">
           Process and FX / TSN evidence
         </summary>

@@ -59,6 +59,8 @@ The [industrial device connectivity guide](docs/industrial-device-connectivity.m
 
 Individual viewer/operator/engineer/admin roles apply to approved accounts, including on a site that offers shared demo accounts. Reserved demo identities remain read-only and see approved demonstration records only. They cannot mutate operational data, create privileged users, issue commands, export private data or retry email. An individual who selects Demo data also has a read-only demonstration view; selecting Live restores role-scoped operational access. Fixture targets remain read-only for individual users.
 
+The open demo at `/demo` needs no account. It shows the same screens with one invented hall from the web bundle (`client/src/demo`), labelled as sample data throughout. The choice is made once, from the page address, before anything renders: that document builds its client with a local function in place of the network link, keeps storage in memory, cannot read or set cookies from the page and refuses API addresses. Changes last until a reload. No setting or control turns a workspace into the demo or the demo into a workspace.
+
 Manual process telemetry entry is retired. The separate operations workflow accepts explicitly labelled manual production periods and utility-counter evidence for configured boundaries; it does not turn those records into live sensor observations. Ingestion validates identity, source/asset links, provenance, engineering conversions, route and duplicate delivery. Unknown identities and route mismatches enter bounded quarantine. Delayed, retained, bad-quality, simulated, replayed or unclassified evidence may be historical without becoming current physical state. Explicit live mode is still subject to current-observation eligibility. Unknown units remain unknown.
 
 Demo visibility is persisted, administrator controlled and refreshed per request. Viewing never seeds. The deterministic showcase is an explicit CLI operation limited to disposable local `_e2e` storage:
@@ -77,6 +79,7 @@ Public product passports require private preview, authorized selected-field publ
 pnpm check
 pnpm test
 pnpm build
+pnpm e2e:open-demo
 pnpm e2e:workspace
 pnpm e2e:experience
 pnpm e2e:equipment

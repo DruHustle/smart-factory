@@ -9,6 +9,7 @@ import { openingAlt } from "@/components/FactoryOpening";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import NotFound, { AccessRequired } from "@/pages/NotFound";
 import { SampleReported } from "@/components/workspace/Primitives";
+import { demoRoute } from "@/lib/visitor-demo";
 import { waitingBadge, waitingForAccess } from "@/lib/access-requests";
 import { securityEventLabel, sentenceCase } from "@/lib/labels";
 import { passportErrorMessage } from "@/lib/passport-errors";
@@ -87,14 +88,19 @@ describe("welcome page", () => {
     expect(page.match(/<h1/g)).toHaveLength(1);
     expect(page).toContain("<h1>Your factory, in sharp focus.</h1>");
     expect(page.match(/class="opening-primary"/g)).toHaveLength(1);
-    expect(page).toMatch(/class="opening-primary" href="#\/login">\s*Sign in/);
+    expect(page).toMatch(
+      /class="opening-primary" href="\/demo">\s*Explore the demo/,
+    );
+    expect(page).toMatch(
+      /<div class="opening-bar">.*?<a href="#\/login">Sign in<\/a>.*?<div class="opening-copy">/s,
+    );
     expect(page).toMatch(
       /class="opening-secondary" href="#\/register">\s*Create account/,
     );
     expect(page).toContain(`alt="${openingAlt}"`);
     expect(openingAlt).toMatch(/^Illustration:/);
     expect(text(page)).toContain(
-      "A Factory administrator approves your access before any equipment is shown.",
+      "The demo shows sample data and needs no account. For your own site, a Factory administrator approves your access before any equipment is shown.",
     );
   });
 
@@ -125,20 +131,23 @@ describe("welcome page", () => {
     expect(text(page)).toContain("Demo workspace with simulated data");
   });
 
-  it("never labels a sign-in step as opening sample data", () => {
+  it("opens each tool in the demo and names the demo in every link", () => {
+    const links = [
+      ["assets and devices", "/inventory"],
+      ["telemetry and layouts", "/monitoring"],
+      ["alerts and incidents", "/alerts"],
+      ["maintenance history", "/inventory/asset:104/activity"],
+    ];
+    // A bare "Open telemetry" would promise data without naming the demo.
     expect(text(page)).not.toMatch(
-      /\bOpen (assets|telemetry|alerts|maintenance)/,
+      /\bOpen (assets|telemetry|alerts|maintenance)(?!.{0,24} in the demo)/,
     );
-    for (const area of [
-      "assets and devices",
-      "telemetry and layouts",
-      "alerts and incidents",
-      "maintenance history",
-    ])
-      expect(text(page)).toContain(`Sign in to open ${area}`);
-    expect(page).toContain(
-      `href="#/login?returnTo=${encodeURIComponent("#/alerts")}"`,
-    );
+    for (const [area, path] of links) {
+      expect(page).toContain(
+        `<a href="/demo#${path}">Open ${area} in the demo</a>`,
+      );
+      expect(demoRoute(path)).toBe("screen");
+    }
   });
 
   it("sets expectations for approval and links the company's legal pages", () => {
