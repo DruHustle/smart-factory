@@ -31,6 +31,11 @@ export type FloorAnswer = {
 };
 
 export const floorReloadMs = 60000;
+/**
+ * A page or tab opened later than this loads the floor at once. Its reload timer
+ * starts when it opens, so an older answer would end before the next one comes.
+ */
+export const floorStaleMs = 10000;
 /** An answer describes "now" until the next one is clearly overdue. */
 export const floorAnswerHoldsMs = floorReloadMs + 15000;
 
@@ -53,6 +58,19 @@ const valueOf = (source: InventoryItem, metric: Metric) =>
     { ...source.values, measurements: source.measurements },
     metric,
   );
+
+/** A value with a verified unit, or null. */
+const verifiedValue = (source: InventoryItem, metric: Metric) =>
+  measurementUnit(source, metric) === canonicalUnits[metric]
+    ? valueOf(source, metric)
+    : null;
+
+/** A replay never says anything about now, a simulation only in a demonstration. */
+const countsAsEvidence = ({ mode }: InventoryItem, simulation: boolean) =>
+  mode !== "replay" && (simulation || mode !== "simulated");
+
+const stateAtSpeed = (rpm: number): MachineState =>
+  Math.abs(rpm) >= 1 ? "running" : "standing";
 
 /** The devices recorded as reading each machine, and the machines of each device. */
 function recordedSources({ items, links }: FloorAnswer) {
@@ -106,20 +124,14 @@ function judge(
       (device) => sources.machines.get(device.ref)?.length === 1,
     ),
   ]
-    .filter(
-      ({ mode }) => mode !== "replay" && (simulation || mode !== "simulated"),
-    )
+    .filter((sample) => countsAsEvidence(sample, simulation))
     .sort((a, b) => (b.sampleAt ?? 0) - (a.sampleAt ?? 0));
   const values: MachineNow["values"] = {};
   for (const sample of samples)
     if (freshAt(sample, at, simulation))
       for (const metric of metrics) {
-        const value = valueOf(sample, metric);
-        if (
-          values[metric] === undefined &&
-          value !== null &&
-          measurementUnit(sample, metric) === canonicalUnits[metric]
-        )
+        const value = verifiedValue(sample, metric);
+        if (values[metric] === undefined && value !== null)
           values[metric] = value;
       }
   return {
@@ -128,14 +140,34 @@ function judge(
         ? "maintenance"
         : values.rpm === undefined
           ? "unknown"
-          : Math.abs(values.rpm) >= 1
-            ? "running"
-            : "standing",
+          : stateAtSpeed(values.rpm),
     values,
     lastSpeedAt:
       samples.find((sample) => valueOf(sample, "rpm") !== null)?.sampleAt ??
       null,
   };
+}
+
+/**
+ * True when a verified speed newer than the floor answer does not fit the state
+ * from that answer. The answer is then out of date, and one reload settles it.
+ */
+export function speedContradicts(
+  item: InventoryItem,
+  state: MachineState,
+  sampledAt: string,
+  simulation = false,
+) {
+  const rpm = verifiedValue(item, "rpm");
+  return (
+    (state === "running" || state === "standing") &&
+    rpm !== null &&
+    stateAtSpeed(rpm) !== state &&
+    item.sampleAt != null &&
+    item.sampleAt > Date.parse(sampledAt) &&
+    countsAsEvidence(item, simulation) &&
+    freshAt(item, item.sampleAt, simulation)
+  );
 }
 
 /** An asset that is not in use yet, or no longer, and shows nothing else. */

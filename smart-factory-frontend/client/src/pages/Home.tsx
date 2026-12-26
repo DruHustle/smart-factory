@@ -28,7 +28,7 @@ import {
 } from "@/components/workspace/Primitives";
 import { FactoryFloor } from "@/components/workspace/FactoryFloor";
 import type { FloorLink } from "@shared/factory-floor";
-import { floorReloadMs } from "@shared/machine-state";
+import { floorReloadMs, floorStaleMs } from "@shared/machine-state";
 import { MachinesNow } from "@/components/workspace/MachinesNow";
 import { visitorDemo } from "@/lib/visitor-demo";
 import { OperationsWorkspace } from "@/components/operations/OperationsWorkspace";
@@ -115,7 +115,10 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
     refetchInterval: active ? floorReloadMs : (false as const),
     refetchIntervalInBackground: false,
   };
-  const floor = trpc.factory.floor.useQuery({ zone: "" }, options);
+  const floor = trpc.factory.floor.useQuery(
+    { zone: "" },
+    { ...options, staleTime: floorStaleMs },
+  );
   const overview = trpc.analytics.getOverview.useQuery(undefined, options);
   const incidentPrioritySupported = useRuntimeCapability(
     "ot-incident-review-v1",

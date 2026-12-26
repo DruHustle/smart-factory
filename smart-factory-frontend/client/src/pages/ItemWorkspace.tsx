@@ -1,8 +1,10 @@
 import { visitorDemo } from "@/lib/visitor-demo";
 import {
   floorReloadMs,
+  floorStaleMs,
   machinesNow,
   machineStateLabels,
+  speedContradicts,
 } from "@shared/machine-state";
 import { useDocumentActive } from "@/hooks/useDocumentActive";
 import { useFloorAnswerHolds } from "@/hooks/useFloorAnswerHolds";
@@ -401,7 +403,7 @@ function OperatingState({ item }: { item: InventoryItem }) {
   const floor = trpc.factory.floor.useQuery(
     { zone: "" },
     {
-      staleTime: 30000,
+      staleTime: floorStaleMs,
       refetchInterval: active ? floorReloadMs : false,
       refetchIntervalInBackground: false,
     },
@@ -415,7 +417,20 @@ function OperatingState({ item }: { item: InventoryItem }) {
       )?.state,
     [floor.data, simulation, holds, item.ref],
   );
-  return floor.isLoading ? "Checking…" : machineStateLabels[state ?? "unknown"];
+  // The item reloads more often than the floor. When its newer speed does not
+  // fit the state, the floor loads once instead of contradicting it for a while.
+  const { refetch } = floor,
+    sampledAt = floor.data?.sampledAt,
+    outdated =
+      !!sampledAt &&
+      !!state &&
+      speedContradicts(item, state, sampledAt, simulation);
+  useEffect(() => {
+    if (outdated) void refetch({ cancelRefetch: false });
+  }, [outdated, item.sampleAt, sampledAt, refetch]);
+  // A failed first load stays "Unavailable" while the next attempt runs.
+  if (!floor.data) return floor.errorUpdatedAt ? "Unavailable" : "Checking…";
+  return machineStateLabels[state ?? "unknown"];
 }
 function ItemOverview({
   item: i,

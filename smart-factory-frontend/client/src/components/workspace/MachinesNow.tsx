@@ -209,11 +209,13 @@ export function MachinesNow({
         ) : (
           <>
             {holds ? (
-              `No current${simulation ? "" : " verified"} speed reading.`
+              // An answer holds only the newest message of each source, so
+              // this must not say that no speed was measured.
+              `The latest messages give no current${simulation ? "" : " verified"} speed that can be matched to a machine.`
             ) : (
               <>No update since {time(Date.parse(floor.sampledAt), true)}.</>
             )}{" "}
-            Last speed reading: {time(lastSpeedAt, true)}.
+            Last speed matched here: {time(lastSpeedAt, true)}.
           </>
         )}
       </p>

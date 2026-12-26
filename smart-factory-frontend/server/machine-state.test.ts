@@ -5,6 +5,7 @@ import {
   floorAnswerHolds,
   floorReloadMs,
   machinesNow,
+  speedContradicts,
 } from "../shared/machine-state";
 import { canonicalUnits, type Metric } from "../shared/measurements";
 
@@ -228,6 +229,49 @@ describe("sources of a machine", () => {
     );
     expect(machine).toMatchObject({ state: "unknown", values: {} });
     expect(machine.lastSpeedAt).toBe(at - 2 * second);
+  });
+});
+
+describe("a newer speed of the item itself", () => {
+  const answeredAt = new Date(at - 20 * second).toISOString(),
+    stopped = item("asset:1", { rpm: 0 });
+
+  it("contradicts a state it does not fit", () => {
+    expect(speedContradicts(stopped, "running", answeredAt)).toBe(true);
+    expect(speedContradicts(stopped, "standing", answeredAt)).toBe(false);
+    const running = item("asset:1", { rpm: 1480 });
+    expect(speedContradicts(running, "standing", answeredAt)).toBe(true);
+    expect(speedContradicts(running, "running", answeredAt)).toBe(false);
+  });
+
+  it("leaves alone what no speed decides", () => {
+    for (const state of ["unknown", "maintenance"] as const)
+      expect(speedContradicts(stopped, state, answeredAt)).toBe(false);
+  });
+
+  it("does not count when it is older than the answer or no evidence", () => {
+    const contradicts = (options: Options, simulation = false) =>
+      speedContradicts(
+        item("asset:1", { rpm: 0 }, options),
+        "running",
+        answeredAt,
+        simulation,
+      );
+    expect(contradicts({ age: 20 * second })).toBe(false);
+    expect(contradicts({ age: 40 * second })).toBe(false);
+    expect(contradicts({ unit: false })).toBe(false);
+    expect(contradicts({ evidence: { eligible: false } })).toBe(false);
+    expect(contradicts({ mode: "replay" })).toBe(false);
+    const simulated = { mode: "simulated", evidence: {} };
+    expect(contradicts(simulated)).toBe(false);
+    expect(contradicts(simulated, true)).toBe(true);
+    expect(
+      speedContradicts(
+        item("asset:1", { temperature: 40 }),
+        "running",
+        answeredAt,
+      ),
+    ).toBe(false);
   });
 });
 
