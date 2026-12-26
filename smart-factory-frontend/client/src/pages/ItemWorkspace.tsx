@@ -1,5 +1,11 @@
 import { visitorDemo } from "@/lib/visitor-demo";
-import { machineState, machineStateLabels } from "@shared/machine-state";
+import {
+  floorReloadMs,
+  machinesNow,
+  machineStateLabels,
+} from "@shared/machine-state";
+import { useDocumentActive } from "@/hooks/useDocumentActive";
+import { useFloorAnswerHolds } from "@/hooks/useFloorAnswerHolds";
 import { LinkedModelPreview } from "@/components/workspace/OverviewGraphics";
 import { ObservationValues } from "@/components/workspace/ObservationValues";
 import DeviceActions from "@/components/workspace/DeviceActions";
@@ -8,7 +14,7 @@ import {
   ItemTelemetry,
   AssetTelemetry,
 } from "@/components/workspace/ItemEvidence";
-import { lazy, Suspense, useRef, useEffect } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { loadEquipmentRenderer } from "@/components/equipment/loadRenderer";
 import { Link, useParams } from "wouter";
 import { useWorkspaceLocation as useHashLocation } from "@/lib/hashLocation";
@@ -387,6 +393,30 @@ export default function ItemWorkspace() {
     </div>
   );
 }
+/** The state from the same floor answer as the overview, so both always agree. */
+function OperatingState({ item }: { item: InventoryItem }) {
+  const { user } = useAuth(),
+    active = useDocumentActive(),
+    simulation = !!user?.access?.demoOnly;
+  const floor = trpc.factory.floor.useQuery(
+    { zone: "" },
+    {
+      staleTime: 30000,
+      refetchInterval: active ? floorReloadMs : false,
+      refetchIntervalInBackground: false,
+    },
+  );
+  const holds = useFloorAnswerHolds(floor.dataUpdatedAt);
+  const state = useMemo(
+    () =>
+      floor.data &&
+      machinesNow(floor.data, { simulation, holds }).find(
+        (machine) => machine.item.ref === item.ref,
+      )?.state,
+    [floor.data, simulation, holds, item.ref],
+  );
+  return floor.isLoading ? "Checking…" : machineStateLabels[state ?? "unknown"];
+}
 function ItemOverview({
   item: i,
   engineering,
@@ -429,9 +459,7 @@ function ItemOverview({
             <>
               <dt className="text-muted-foreground">Operating state</dt>
               <dd>
-                {visitorDemo
-                  ? machineStateLabels[machineState(i, { simulation: true })]
-                  : "Unknown"}
+                <OperatingState item={i} />
               </dd>
               {!visitorDemo && (
                 <>

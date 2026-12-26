@@ -22,7 +22,7 @@ const configuration = (): OperationsConfiguration => ({
   energyMeterBoundary: boundary,
 });
 
-/** Counts for the last complete hours, always ending at a full hour. */
+/** Four sample hours. They repeat, so any chosen window has complete counts. */
 const hours: {
   total: number;
   good: number;
@@ -45,22 +45,32 @@ const hours: {
   },
 ];
 
-function records(end: number): ProductionRecord[] {
-  let meter = 18240.4;
-  return hours.map((period, index) => {
-    const startTime = end - (hours.length - index) * hour,
-      from = meter;
-    meter = Math.round((meter + period.kwh) * 10) / 10;
+/** The sample meter started here. It runs on evenly from hour to hour. */
+const meterStart = Date.UTC(2024, 0, 1);
+
+function records(first: number, end: number): ProductionRecord[] {
+  const cycle = hours.reduce((sum, { kwh }) => sum + kwh, 0),
+    meterAt = (index: number) => {
+      const done = ((index % hours.length) + hours.length) % hours.length,
+        kwh = hours.slice(0, done).reduce((sum, period) => sum + period.kwh, 0);
+      return (
+        Math.round((((index - done) / hours.length) * cycle + kwh) * 10) / 10
+      );
+    };
+  return Array.from({ length: Math.max(0, (end - first) / hour) }, (_, n) => {
+    const startTime = first + n * hour,
+      index = (startTime - meterStart) / hour,
+      period = hours[((index % hours.length) + hours.length) % hours.length];
     return {
-      id: 71 + index,
+      id: index,
       startTime,
       endTime: startTime + hour,
       product: "Sample carton, 12 pieces",
       totalCount: period.total,
       goodCount: period.good,
       idealCycleSeconds: 6,
-      meterStartKwh: from,
-      meterEndKwh: meter,
+      meterStartKwh: meterAt(index),
+      meterEndKwh: meterAt(index + 1),
       meterBoundary: boundary,
       complete: true,
       evidence: "Invented sample counts for this demo",
@@ -89,15 +99,28 @@ export function productionSummary(
   window?: { startTime?: number; endTime?: number },
 ): OperationsSummary {
   const config = configuration(),
-    end = Math.floor(now / hour) * hour,
-    first = end - hours.length * hour,
-    // Counts belong to full hours, so a chosen window opens to the hours it touches.
-    fullHour = (time: number) =>
-      Math.min(end, Math.max(first, Math.floor(time / hour) * hour)),
-    startTime = Math.min(fullHour(window?.startTime ?? first), end - hour),
-    endTime = Math.max(fullHour(window?.endTime ?? end), startTime + hour),
-    all = records(end),
+    fullHour = (time: number) => Math.floor(time / hour) * hour,
+    end = fullHour(now),
+    // Counts belong to full hours, so a chosen window opens to the hours it
+    // touches. The hour that is still running has no complete count yet.
+    startTime = fullHour(window?.startTime ?? end - hours.length * hour),
+    chosenEnd = Math.max(fullHour(window?.endTime ?? end), startTime + hour),
+    endTime = startTime < end ? Math.min(chosenEnd, end) : chosenEnd,
+    counts = records(startTime, Math.min(endTime, end)),
     shift = resolveShift(config, now);
+  /** A note belongs to the shift in which it was written. */
+  const written = (minutesAgo: number) => {
+    const at = state.openedAt - minutesAgo * minute,
+      { key, startTime, endTime, name } = resolveShift(config, at);
+    return {
+      shiftKey: key,
+      shiftStartTime: startTime,
+      shiftEndTime: endTime,
+      shiftName: name,
+      timeZone: config.timeZone,
+      createdAt: new Date(at).toISOString(),
+    };
+  };
   return {
     scope: { id: "demo", label: boundary },
     configured: true,
@@ -105,38 +128,26 @@ export function productionSummary(
     version: 1,
     demo: true,
     shift,
-    analysis: analyseProduction(all, startTime, endTime, boundary),
-    records: all.filter(
-      (record) => record.endTime > startTime && record.startTime < endTime,
-    ),
+    analysis: analyseProduction(counts, startTime, endTime, boundary),
+    records: counts,
     notes: [
       {
         id: 61,
-        shiftKey: shift.key,
-        shiftStartTime: shift.startTime,
-        shiftEndTime: shift.endTime,
-        shiftName: shift.name,
-        timeZone: config.timeZone,
+        ...written(88),
         text: "Palletising runs on cell 1 only while palletiser R-07 is serviced.",
         nextStep: "Watch the vibration on packaging conveyor C-04.",
         assetRefs: ["asset:107", "asset:104"],
         incidentIds: [],
         author: "Shift engineer",
-        createdAt: new Date(state.openedAt - 88 * minute).toISOString(),
       },
       {
         id: 60,
-        shiftKey: shift.key,
-        shiftStartTime: shift.startTime,
-        shiftEndTime: shift.endTime,
-        shiftName: shift.name,
-        timeZone: config.timeZone,
+        ...written(131),
         text: "Mixer M-02 is planned for cleaning after its current batch.",
         nextStep: "Release mixer M-02 once the rinse water runs clear.",
         assetRefs: ["asset:102"],
         incidentIds: [],
         author: "Maintenance technician",
-        createdAt: new Date(state.openedAt - 131 * minute).toISOString(),
       },
     ],
     notesHasMore: false,

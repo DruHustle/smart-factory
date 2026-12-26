@@ -88,6 +88,51 @@ test("a visitor opens the demo from the first page and explores it", async ({
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
+test("Pause holds every value still until the visitor resumes", async ({
+  page,
+}) => {
+  await openDemo(page, "/monitoring");
+  const sources = page.getByRole("article").first();
+  const values = () =>
+    page
+      .getByRole("article")
+      .evaluateAll((list) =>
+        list.map((source) =>
+          (source as HTMLElement).innerText.match(/[\d.,]+/g),
+        ),
+      );
+  await expect(sources).toContainText("rpm");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.getByText(/Updates paused/)).toBeVisible();
+  const paused = await values();
+  await page.waitForTimeout(11000);
+  expect(await values()).toEqual(paused);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect.poll(values, { timeout: 20000 }).not.toEqual(paused);
+});
+
+test("a completed follow-up leaves the overview at once", async ({ page }) => {
+  await openDemo(page);
+  const followUp = page.getByRole("link", {
+    name: /Finish the gripper service/,
+  });
+  await followUp.click();
+  const title = "Finish the gripper service on palletiser R-07",
+    action = page
+      .getByRole("region", { name: "Incident actions" })
+      .getByRole("listitem");
+  await action.getByText(title).click();
+  await action.getByLabel(`Status for ${title}`).selectOption("completed");
+  await action.getByLabel(`Outcome for ${title}`).fill("The gripper works.");
+  await action.getByRole("button", { name: "Save action" }).click();
+  await expect(action).toContainText("Completed");
+  await navigate(page, "Overview");
+  await expect(
+    page.getByRole("link", { name: /Replace the shaft seal/ }),
+  ).toBeVisible();
+  await expect(followUp).toHaveCount(0);
+});
+
 test("an acknowledged alert changes in this tab and returns after a reload", async ({
   page,
 }) => {
@@ -103,6 +148,13 @@ test("an acknowledged alert changes in this tab and returns after a reload", asy
   await expect(
     page.getByRole("button", { name: "Acknowledge", exact: true }),
   ).toHaveCount(0);
+
+  // The notification about it is read, and an empty view explains itself.
+  await page.goto("/demo#/notifications?view=unread");
+  await expect(page.getByText("No matching updates")).toBeVisible();
+  await expect(page.getByText(/private/)).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByText("Review: Acknowledged")).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Review: Active")).toBeVisible();

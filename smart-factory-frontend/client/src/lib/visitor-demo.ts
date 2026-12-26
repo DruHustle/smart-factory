@@ -53,6 +53,14 @@ export function demoRoute(location: string): DemoRoute {
     : "needs-account";
 }
 
+let sampleValuesPaused = false;
+
+/** Pause on Monitoring also stops the demo's own values. Nothing else reads it. */
+export const pauseSampleValues = (paused: boolean) => {
+  sampleValuesPaused = paused;
+};
+export const sampleValuesArePaused = () => sampleValuesPaused;
+
 const accountNeededEvent = "onesa-factory:account-needed";
 
 /**

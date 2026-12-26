@@ -142,14 +142,16 @@ export default function Notifications() {
           ) : !query.data?.items.length ? (
             <EmptyState
               title={
-                user?.access?.demoOnly
+                user?.access?.demoOnly && !visitorDemo
                   ? "Personal inbox is private"
                   : "No matching updates"
               }
               description={
-                user?.access?.demoOnly
-                  ? "The shared walkthrough has no private account inbox or email actions."
-                  : "Adjust the filters or return when an incident is assigned to your account."
+                visitorDemo
+                  ? "Choose another view or change the search."
+                  : user?.access?.demoOnly
+                    ? "The shared walkthrough has no private account inbox or email actions."
+                    : "Adjust the filters or return when an incident is assigned to your account."
               }
             />
           ) : (

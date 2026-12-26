@@ -28,6 +28,7 @@ import {
 } from "@/components/workspace/Primitives";
 import { FactoryFloor } from "@/components/workspace/FactoryFloor";
 import type { FloorLink } from "@shared/factory-floor";
+import { floorReloadMs } from "@shared/machine-state";
 import { MachinesNow } from "@/components/workspace/MachinesNow";
 import { visitorDemo } from "@/lib/visitor-demo";
 import { OperationsWorkspace } from "@/components/operations/OperationsWorkspace";
@@ -111,7 +112,7 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
   };
   const options = {
     staleTime: 30000,
-    refetchInterval: active ? 60000 : (false as const),
+    refetchInterval: active ? floorReloadMs : (false as const),
     refetchIntervalInBackground: false,
   };
   const floor = trpc.factory.floor.useQuery({ zone: "" }, options);
@@ -272,7 +273,11 @@ function LegacyHome({ timezoneAction }: { timezoneAction?: ReactNode }) {
           </>
         }
       />
-      <MachinesNow items={items} returnTo={location} />
+      <MachinesNow
+        floor={floor.data}
+        receivedAt={floor.dataUpdatedAt}
+        returnTo={location}
+      />
       <section className="overview-summary" aria-label="Factory summary">
         <div className="overview-kpis">
           {kpis.map((kpi) => (

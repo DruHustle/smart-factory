@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { sampleValuesArePaused } from "@/lib/visitor-demo";
 import { sampleEveryMs } from "./hall";
 import { liveProcedures, type createProcedures } from "./procedures";
 
@@ -34,15 +35,24 @@ export function startLiveValues(
   procedures: ReturnType<typeof createProcedures>,
 ) {
   let timer: ReturnType<typeof setTimeout>;
+  const refresh = () => {
+    if (!document.hidden && !sampleValuesArePaused())
+      refreshLiveValues(queryClient, procedures);
+  };
   const next = () => {
     timer = setTimeout(
       () => {
-        if (!document.hidden) refreshLiveValues(queryClient, procedures);
+        refresh();
         next();
       },
       sampleEveryMs - (Date.now() % sampleEveryMs) + 40,
     );
   };
   next();
-  return () => clearTimeout(timer);
+  // A visitor who returns to the tab sees current values at once.
+  document.addEventListener("visibilitychange", refresh);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", refresh);
+  };
 }

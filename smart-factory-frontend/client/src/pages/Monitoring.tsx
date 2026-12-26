@@ -1,6 +1,6 @@
 import { currentSample } from "@shared/measurements";
 import { monitoringFilters } from "@/lib/list-filters";
-import { visitorDemo } from "@/lib/visitor-demo";
+import { pauseSampleValues, visitorDemo } from "@/lib/visitor-demo";
 import {
   EvidencePath,
   EquipmentSymbol,
@@ -11,7 +11,7 @@ import { ObservationTrend } from "@/components/workspace/ObservationTrend";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { measurementValue } from "@shared/measurements";
 import { useAuth } from "@/contexts/AuthContext";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   RefreshCw,
@@ -58,6 +58,10 @@ export default function Monitoring() {
     active = useDocumentActive(),
     [paused, setPaused] = useState(false),
     [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    pauseSampleValues(paused);
+    return () => pauseSampleValues(false);
+  }, [paused]);
   const params = new URLSearchParams(location.split("?")[1] ?? "");
   const { search, type, status, scope, page } = monitoringFilters(
     params,

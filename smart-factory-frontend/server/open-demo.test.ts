@@ -1,8 +1,10 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { demoRequest } from "../client/src/demo/isolation";
 import { machines, sensorId } from "../client/src/demo/hall";
 import { demoLink } from "../client/src/demo/link";
+import { startLiveValues } from "../client/src/demo/live";
 import { createProcedures } from "../client/src/demo/procedures";
 import { HallState } from "../client/src/demo/state";
 import {
@@ -10,9 +12,10 @@ import {
   demoHref,
   demoRoute,
   isDemoPath,
+  pauseSampleValues,
   visitorDemo,
 } from "../client/src/lib/visitor-demo";
-import { machineState } from "../shared/machine-state";
+import { machinesNow } from "../shared/machine-state";
 import type { AppRouter } from "./routers";
 
 afterEach(() => {
@@ -133,6 +136,47 @@ describe("open demo isolation", () => {
   });
 });
 
+describe("open demo values", () => {
+  it("stand still while paused and are current when the visitor returns", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 5, 10, 9, 30, 2) });
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal("document", page);
+    const procedures = createProcedures(new HallState()),
+      queryClient = new QueryClient(),
+      queryKey = [["factory", "floor"], { input: { zone: "" }, type: "query" }];
+    const stopReading = new QueryObserver(queryClient, {
+      queryKey,
+      queryFn: () =>
+        procedures.queries["factory.floor"]({ zone: "" }, Date.now()),
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    const stopValues = startLiveValues(queryClient, procedures);
+    const age = () =>
+      Date.now() -
+      Date.parse(
+        queryClient.getQueryData<{ sampledAt: string }>(queryKey)!.sampledAt,
+      );
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(age()).toBeLessThan(5000);
+
+    pauseSampleValues(true);
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(age()).toBeGreaterThanOrEqual(20000);
+    pauseSampleValues(false);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(age()).toBeLessThan(5000);
+
+    page.hidden = true;
+    await vi.advanceTimersByTimeAsync(600000);
+    expect(age()).toBeGreaterThanOrEqual(600000);
+    page.hidden = false;
+    page.dispatchEvent(new Event("visibilitychange"));
+    expect(age()).toBeLessThan(5000);
+    stopValues();
+    stopReading();
+  });
+});
+
 describe("open demo hall", () => {
   const now = Date.UTC(2026, 5, 10, 9, 30);
   const hall = () => {
@@ -143,11 +187,15 @@ describe("open demo hall", () => {
     hall()
       .queries["inventory.list"]({ page: 0, pageSize: 50 }, at)
       .items.filter((item) => item.kind === "asset");
+  type Queries = ReturnType<typeof hall>["queries"];
+  const machinesAt = (queries: Queries, at = now) =>
+    machinesNow(queries["factory.floor"]({ zone: "" }, at), {
+      simulation: true,
+      incidents: queries["alerts.list"]({ openOnly: true }, at),
+    });
 
   it("shows running, standing and serviced machines with fresh sample values", () => {
-    const states = assets().map((item) =>
-      machineState(item, { simulation: true, now }),
-    );
+    const states = machinesAt(hall().queries).map(({ state }) => state);
     expect(states).toHaveLength(machines.length);
     expect(states.filter((state) => state === "running")).toHaveLength(6);
     expect(states.filter((state) => state === "standing")).toHaveLength(1);
@@ -181,10 +229,8 @@ describe("open demo hall", () => {
     vi.useFakeTimers({ now });
     const { queries, mutations } = hall();
     const stateAt = (at: number) =>
-      machineState(queries["inventory.item"]({ ref: "asset:104" }, at), {
-        simulation: true,
-        now: at,
-      });
+      machinesAt(queries, at).find(({ item }) => item.ref === "asset:104")
+        ?.state;
     expect(stateAt(now)).toBe("running");
     mutations["alerts.updateStatus"]({ id: 1042, status: "acknowledged" }, now);
     mutations["alerts.assign"]({ id: 1042, assignedToId: 1 }, now);
@@ -211,9 +257,180 @@ describe("open demo hall", () => {
     );
   });
 
+  it("names the same machines wherever attention or service is counted", () => {
+    const { queries } = hall();
+    const machinesNeedingAttention = machinesAt(queries)
+      .filter(({ incident }) => incident)
+      .map(({ item }) => item.name);
+    expect(machinesNeedingAttention).toEqual(["Packaging conveyor C-04"]);
+    const outOfService = queries["factory.floor"]({ zone: "" }, now)
+      .items.filter((item) => item.status !== "live")
+      .map((item) => item.name);
+    expect(outOfService).toEqual(["Palletiser R-07", "Condition sensor R-07"]);
+    const { devices } = queries["analytics.getOverview"](undefined, now);
+    expect(devices).toMatchObject({ total: 9, online: 8, maintenance: 1 });
+    expect(
+      queries["devices.monitor"]({ status: "maintenance" }, now).items.map(
+        ({ name }) => name,
+      ),
+    ).toEqual(["Condition sensor R-07"]);
+  });
+
+  it("charts a group from all its machines", () => {
+    const { queries } = hall();
+    const range = { startTime: now - 3600000, endTime: now };
+    const trend = (codes: string[], scope?: "live" | "simulated") =>
+      queries["readings.trend"](
+        {
+          assetIds: machines
+            .filter(({ code }) => codes.includes(code))
+            .map(({ assetId }) => assetId),
+          metric: "vibration",
+          scope,
+          ...range,
+        },
+        now,
+      );
+    const [infeed, attention, outfeed] = ["C-03", "C-04", "C-08"].map((code) =>
+      trend([code]),
+    );
+    const group = trend(["C-03", "C-04", "C-08"]);
+    expect(group.verified).toBe(3 * infeed.verified);
+    expect(group.summary.max).toBe(attention.summary.max);
+    expect(group.summary.max).toBeGreaterThan(5);
+    const last = group.buckets.filter(({ value }) => value !== null).length - 1;
+    expect(group.buckets[last].value).toBeCloseTo(
+      (infeed.buckets[last].value! +
+        attention.buckets[last].value! +
+        outfeed.buckets[last].value!) /
+        3,
+    );
+    const all = trend(machines.map(({ code }) => code));
+    expect(all.verified).toBe(
+      queries["analytics.getAssetTelemetry"](
+        { assetIds: machines.map(({ assetId }) => assetId), ...range },
+        now,
+      ).overall.metricCounts.vibration,
+    );
+  });
+
+  it("has no evidence outside the simulated scope", () => {
+    const { queries } = hall();
+    const input = {
+      assetIds: machines.map(({ assetId }) => assetId),
+      startTime: now - 3600000,
+      endTime: now,
+    };
+    for (const scope of ["live", "operational", "replay"] as const) {
+      const trend = queries["readings.trend"](
+        { ...input, metric: "vibration", scope },
+        now,
+      );
+      expect(trend).toMatchObject({ total: 0, verified: 0 });
+      expect(trend.summary).toMatchObject({ max: null, latest: null });
+      expect(trend.buckets.every(({ value }) => value === null)).toBe(true);
+      const analytics = queries["analytics.getAssetTelemetry"](
+        { ...input, scope },
+        now,
+      );
+      expect(analytics.overall).toMatchObject({
+        sampleCount: 0,
+        avgVibration: null,
+      });
+      expect(analytics.timeline).toEqual([]);
+      expect(analytics.assets).toHaveLength(machines.length);
+      expect(
+        analytics.assets.every(({ sampleCount }) => sampleCount === 0),
+      ).toBe(true);
+      expect(
+        queries["readings.getLatest"]({ deviceId: 204, scope }, now),
+      ).toBeUndefined();
+    }
+  });
+
+  it("keeps the newest evidence of an incident when it is resolved", () => {
+    const later = now + 600000;
+    vi.useFakeTimers({ now });
+    const { queries, mutations } = hall();
+    vi.setSystemTime(later);
+    mutations["alerts.assign"]({ id: 1042, assignedToId: 1 }, later);
+    const before = queries["alerts.getById"]({ id: 1042 }, later);
+    mutations["alerts.resolve"]({ id: 1042 }, later);
+    const after = queries["alerts.getById"]({ id: 1042 }, later + 60000);
+    expect(after.status).toBe("resolved");
+    for (const field of [
+      "value",
+      "occurrences",
+      "lastObservedAt",
+      "latestEvidenceSnapshot",
+    ] as const)
+      expect(after[field]).toEqual(before[field]);
+    expect(+after.lastObservedAt!).toBe(later);
+  });
+
+  it("reads the update of an incident once somebody handles it", () => {
+    for (const handle of [
+      ["alerts.updateStatus", { id: 1042, status: "acknowledged" }],
+      ["alerts.assign", { id: 1042, assignedToId: 2 }],
+    ] as const) {
+      const { queries, mutations } = hall();
+      const text = () =>
+        queries["notifications.page"]({}, now).items.find(
+          ({ alertId }) => alertId === 1042,
+        )?.body;
+      expect(text()).toMatch(/Nobody has picked this up yet\.$/);
+      (mutations[handle[0]] as (input: unknown, now: number) => unknown)(
+        handle[1],
+        now,
+      );
+      expect(queries["notifications.summary"](undefined, now).unread).toBe(0);
+      expect(text()).toMatch(/above 4\.5 mm\/s\.$/);
+    }
+  });
+
+  it("files every handover note under the shift it was written in", () => {
+    for (let hour = 0; hour < 24; hour++) {
+      const opened = Date.UTC(2026, 5, 10, hour, 20),
+        { queries } = createProcedures(new HallState(opened));
+      for (const note of queries["operations.summary"]({}, opened).notes) {
+        const written = Date.parse(note.createdAt);
+        expect(written).toBeGreaterThanOrEqual(note.shiftStartTime);
+        expect(written).toBeLessThan(note.shiftEndTime);
+      }
+    }
+  });
+
+  it("derives production figures for exactly the chosen window", () => {
+    const { queries } = hall();
+    const hour = 3600000,
+      lastFullHour = Math.floor(now / hour) * hour;
+    const analysis = (startTime: number, endTime: number) =>
+      queries["operations.summary"]({ startTime, endTime }, now);
+    const yesterday = analysis(now - 48 * hour, now - 24 * hour);
+    expect(yesterday.analysis).toMatchObject({
+      startTime: lastFullHour - 48 * hour,
+      endTime: lastFullHour - 24 * hour,
+      coveragePercent: 100,
+    });
+    expect(yesterday.records).toHaveLength(24);
+    const week = analysis(now - 168 * hour, now);
+    expect(week.records).toHaveLength(168);
+    expect(week.analysis.totalCount).toBe(
+      42 * analysis(now - 4 * hour, now).analysis.totalCount!,
+    );
+    for (const [index, record] of week.records.entries())
+      if (index)
+        expect(record.meterStartKwh).toBe(week.records[index - 1].meterEndKwh);
+    // Nothing is counted yet in the running hour or in the future.
+    expect(analysis(now + hour, now + 2 * hour).analysis).toMatchObject({
+      coveragePercent: 0,
+      oee: null,
+    });
+  });
+
   it("derives production figures from complete sample periods", () => {
     const { queries } = hall();
-    for (const hours of [1, 2, 24]) {
+    for (const hours of [1, 2, 24, 168]) {
       const summary = queries["operations.summary"](
         { startTime: now - hours * 3600000, endTime: now },
         now,
@@ -235,34 +452,5 @@ describe("open demo hall", () => {
       queries["operations.summary"]({}, now),
     ]);
     expect(everything).not.toMatch(/@(?!example\.test)|\+\d{6,}/);
-  });
-});
-
-describe("machine state", () => {
-  const now = 1_000_000;
-  const item = {
-    kind: "asset" as const,
-    status: "online",
-    lifecycle: "operational" as string | null,
-    freshnessMs: 60000,
-    measurements: null,
-    values: { rpm: 80 },
-    sampleAt: now - 1000,
-    mode: "simulated",
-  };
-  const stateOf = (change: object, simulation = true) =>
-    machineState({ ...item, ...change } as never, { simulation, now });
-
-  it("never counts simulated samples in a real workspace", () => {
-    expect(stateOf({})).toBe("running");
-    expect(stateOf({}, false)).toBe("unknown");
-  });
-
-  it("needs fresh evidence and never uses the connection alone", () => {
-    expect(stateOf({ values: { rpm: 0 } })).toBe("standing");
-    expect(stateOf({ values: {} })).toBe("unknown");
-    expect(stateOf({ sampleAt: now - 60001 })).toBe("unknown");
-    expect(stateOf({ sampleAt: null })).toBe("unknown");
-    expect(stateOf({ lifecycle: "maintenance" })).toBe("maintenance");
   });
 });

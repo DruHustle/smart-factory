@@ -156,6 +156,7 @@ export function IncidentActions({
     await Promise.all([
       utils.alerts.actions.invalidate({ id }),
       utils.alerts.history.invalidate({ id }),
+      utils.alerts.actionQueue.invalidate(),
     ]);
   };
   const create = trpc.alerts.createAction.useMutation({

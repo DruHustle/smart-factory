@@ -19,10 +19,17 @@ export type FollowUp = OutputOf<"alerts.actions">["items"][number] & {
   incidentId: number;
 };
 type Notice = OutputOf<"notifications.page">["items"][number];
+/** What an open incident takes from the newest sample. */
+export type LatestEvidence = Pick<
+  Incident,
+  "value" | "occurrences" | "lastObservedAt" | "latestEvidenceSnapshot"
+>;
 
 const minute = 60000,
   hour = 60 * minute,
   day = 24 * hour;
+
+const nobodyYet = " Nobody has picked this up yet.";
 
 /** Roles, not people: nobody real appears in the demo. */
 export const visitor = {
@@ -494,7 +501,7 @@ export class HallState {
         32,
         open.id,
         "Packaging conveyor C-04 needs attention",
-        `${open.message}. Nobody has picked this up yet.`,
+        `${open.message}.${nobodyYet}`,
         "incident_opened",
         open.createdAt,
         null,
@@ -536,6 +543,19 @@ export class HallState {
     ]);
   }
 
+  /** Somebody handles the incident now, so its updates are read. */
+  private pickedUp(id: number) {
+    this.notices = this.notices.map((notice) =>
+      notice.alertId === id
+        ? {
+            ...notice,
+            readAt: notice.readAt ?? new Date(),
+            body: notice.body.replace(nobodyYet, ""),
+          }
+        : notice,
+    );
+  }
+
   acknowledge(id: number) {
     if (this.incident(id).acknowledgedAt)
       throw new Error("This incident is already acknowledged.");
@@ -547,6 +567,7 @@ export class HallState {
       acknowledgedAt: new Date(),
     });
     this.record(id, "acknowledged");
+    this.pickedUp(id);
   }
 
   assign(id: number, assignedToId: number | null) {
@@ -557,6 +578,7 @@ export class HallState {
       assignedAt: assignedToId ? new Date() : null,
     });
     this.record(id, "assigned", { assignedToId });
+    if (assignedToId) this.pickedUp(id);
   }
 
   startDowntime(id: number) {
@@ -569,10 +591,12 @@ export class HallState {
     this.record(id, "downtime_confirmed");
   }
 
-  resolve(id: number) {
+  /** The incident keeps the evidence it had when it was resolved. */
+  resolve(id: number, latest?: LatestEvidence) {
     if (this.incident(id).assignedToId !== visitor.id)
       throw new Error("Assign the incident to yourself first.");
     this.change(id, {
+      ...latest,
       status: "resolved",
       acknowledged: true,
       alarmState: "unknown_acknowledged",
@@ -585,6 +609,7 @@ export class HallState {
     if (this.incident(id).metric === "vibration" && !this.repairedAt)
       this.repairedAt = Date.now();
     this.record(id, "resolved");
+    this.pickedUp(id);
   }
 
   addNote(id: number, text: string, category: string) {

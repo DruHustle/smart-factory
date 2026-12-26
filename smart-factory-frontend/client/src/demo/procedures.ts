@@ -128,7 +128,6 @@ export function createProcedures(state: HallState) {
     itemType: "sensor",
     route: "Gateway",
     gatewayId: gateway.deviceId,
-    status: "live",
     lifecycle: null,
     aas: false,
     firmware: "Demo 2.4.1",
@@ -175,10 +174,11 @@ export function createProcedures(state: HallState) {
     id: number,
     row: Pick<Device, "deviceId" | "name" | "type" | "zone" | "location">,
     now: number,
+    status: Device["status"] = "online",
   ): Device => ({
     id,
     ...row,
-    status: "online",
+    status,
     firmwareVersion: row.type === "gateway" ? "Demo 5.1.0" : "Demo 2.4.1",
     lastSeen: new Date(lastSample(now)),
     isDemo: true,
@@ -200,6 +200,7 @@ export function createProcedures(state: HallState) {
         location: machine.location,
       },
       now,
+      inService(machine) === "maintenance" ? "maintenance" : "online",
     );
   const gatewayRow = (now: number) =>
     deviceRow(gateway.id, { ...gateway, type: "gateway" }, now);
@@ -209,7 +210,10 @@ export function createProcedures(state: HallState) {
   ];
   const withStatus = (device: Device) => ({
     ...device,
-    observedStatus: "live" as const,
+    observedStatus:
+      device.status === "maintenance"
+        ? ("maintenance" as const)
+        : ("live" as const),
     freshnessMs: freshForMs,
   });
   const observed = (now: number) => deviceRows(now).map(withStatus);
@@ -347,13 +351,17 @@ export function createProcedures(state: HallState) {
       resolvedDowntimeCount: 0,
     };
   };
+  /** A machine in service has its sensor in maintenance, as in a real factory. */
+  const serviced = machines.filter(
+    (machine) => inService(machine) === "maintenance",
+  ).length;
   const deviceStats = {
     total: machines.length + 1,
-    online: machines.length + 1,
+    online: machines.length + 1 - serviced,
     offline: 0,
     stale: 0,
     unknown: 0,
-    maintenance: 0,
+    maintenance: serviced,
     error: 0,
     byType: { sensor: machines.length, gateway: 1 },
   };
@@ -366,20 +374,21 @@ export function createProcedures(state: HallState) {
     hasMore: (number + 1) * size < list.length,
   });
 
+  /** Every value here is simulated, so any other evidence scope is empty. */
+  const inScope = (scope?: string) =>
+    !scope || scope === "simulated" || scope === "all";
+  type Bucket = { timestamp: number; value: number | null; count: number };
+
   /** One value per interval, taken from the same functions as the live values. */
   const series = (
-    machine: Machine,
+    machine: Machine | null,
     metric: Metric,
     startTime: number,
     endTime: number,
     intervalMs: number,
     now: number,
   ) => {
-    const buckets: {
-      timestamp: number;
-      value: number | null;
-      count: number;
-    }[] = [];
+    const buckets: Bucket[] = [];
     for (
       let at = Math.floor(startTime / intervalMs) * intervalMs;
       at <= endTime && buckets.length < 601;
@@ -391,7 +400,7 @@ export function createProcedures(state: HallState) {
       buckets.push({
         timestamp: at,
         value:
-          count && isMeasured(metric)
+          machine && count && isMeasured(metric)
             ? reading(
                 machine,
                 metric,
@@ -399,14 +408,27 @@ export function createProcedures(state: HallState) {
                 state.moments,
               )
             : null,
-        count: isMeasured(metric) ? count : 0,
+        count: machine && isMeasured(metric) ? count : 0,
       });
     }
     return buckets;
   };
-  const summarise = (
-    buckets: { timestamp: number; value: number | null; count: number }[],
-  ) => {
+  /** One curve for several machines: their mean value and all their samples. */
+  const combined = (perMachine: Bucket[][]): Bucket[] =>
+    (perMachine[0] ?? []).map(({ timestamp }, index) => {
+      const known = perMachine.flatMap((buckets) => buckets[index].value ?? []);
+      return {
+        timestamp,
+        value: known.length
+          ? known.reduce((sum, value) => sum + value, 0) / known.length
+          : null,
+        count: perMachine.reduce(
+          (sum, buckets) => sum + buckets[index].count,
+          0,
+        ),
+      };
+    });
+  const summarise = (buckets: Bucket[]) => {
     const known = buckets.filter(
       (bucket): bucket is typeof bucket & { value: number } =>
         bucket.value !== null,
@@ -466,14 +488,7 @@ export function createProcedures(state: HallState) {
       counts[metric] = total.count;
       if (metric === "temperature" || metric === "vibration")
         (result.trends as Record<string, unknown>)[metric] = change(
-          (perMachine[0] ?? []).map((_, index) => {
-            const at = perMachine
-              .map((buckets) => buckets[index]?.value ?? null)
-              .filter((value): value is number => value !== null);
-            return at.length
-              ? at.reduce((sum, value) => sum + value, 0) / at.length
-              : null;
-          }),
+          combined(perMachine).map(({ value }) => value),
         );
     }
     result.sampleCount = counts.temperature;
@@ -647,19 +662,21 @@ export function createProcedures(state: HallState) {
       detailLimit: 100,
     }),
     "readings.getLatestBatch": (input, now) =>
-      input.scope && !["simulated", "all"].includes(input.scope)
+      !inScope(input.scope)
         ? []
         : input.deviceIds.flatMap((id) => {
             const machine = bySensor(id);
             return machine ? [readingRow(machine, lastSample(now))] : [];
           }),
     "readings.getLatest": (input, now) => {
-      const machine = bySensor(input.deviceId);
+      const machine = inScope(input.scope)
+        ? bySensor(input.deviceId)
+        : undefined;
       return machine ? readingRow(machine, lastSample(now)) : undefined;
     },
     "readings.getForDevice": (input, now) => {
       const machine = bySensor(input.deviceId);
-      if (!machine) return [];
+      if (!machine || !inScope(input.scope)) return [];
       const end = Math.min(input.endTime ?? now, now),
         start = input.startTime ?? end - 3600000,
         step = Math.max(
@@ -672,25 +689,30 @@ export function createProcedures(state: HallState) {
       );
     },
     "readings.trend": (input, now) => {
-      const machine =
-          bySensor(input.deviceId) ??
-          machines.find(({ assetId }) => input.assetIds?.includes(assetId)),
+      const chosen = !inScope(input.scope)
+          ? []
+          : machines.filter((machine) =>
+              input.deviceId
+                ? sensorId(machine) === input.deviceId
+                : input.assetIds?.includes(machine.assetId),
+            ),
         metric = input.metric,
         intervalMs = Math.max(
           input.intervalMs ?? 60000,
           Math.ceil((input.endTime - input.startTime) / 600),
         ),
-        buckets = machine
-          ? series(
-              machine,
-              metric,
-              input.startTime,
-              input.endTime,
-              intervalMs,
-              now,
-            )
-          : [],
-        total = summarise(buckets),
+        // Without a machine the time axis stays and every interval is a gap.
+        perMachine = (chosen.length ? chosen : [null]).map((machine) =>
+          series(
+            machine,
+            metric,
+            input.startTime,
+            input.endTime,
+            intervalMs,
+            now,
+          ),
+        ),
+        total = summarise(perMachine.flat()),
         at = lastSample(Math.min(now, input.endTime));
       return {
         scope: input.scope ?? "simulated",
@@ -709,12 +731,16 @@ export function createProcedures(state: HallState) {
           max: total.max,
           average: total.average,
           latest:
-            machine && total.count && isMeasured(metric)
-              ? reading(machine, metric, at, state.moments)
+            total.count && isMeasured(metric)
+              ? chosen.reduce(
+                  (sum, machine) =>
+                    sum + reading(machine, metric, at, state.moments),
+                  0,
+                ) / chosen.length
               : null,
           latestAt: total.count ? at : null,
         },
-        buckets,
+        buckets: combined(perMachine),
       };
     },
     "analytics.getOverview": (_input, now) =>
@@ -731,6 +757,7 @@ export function createProcedures(state: HallState) {
       const chosen = machines.filter(({ assetId }) =>
           input.assetIds.includes(assetId),
         ),
+        measured = inScope(input.scope) ? chosen : [],
         requested = input.intervalMs ?? 3600000,
         intervalMs = Math.max(
           requested,
@@ -740,7 +767,7 @@ export function createProcedures(state: HallState) {
         perMachine = new Map(
           measuredMetrics.map((metric) => [
             metric,
-            chosen.map((machine) => series(machine, metric, ...range)),
+            measured.map((machine) => series(machine, metric, ...range)),
           ]),
         ),
         frame = perMachine.get("temperature")?.[0] ?? [];
@@ -754,13 +781,13 @@ export function createProcedures(state: HallState) {
       };
       return {
         overall: {
-          ...telemetrySummary(chosen, ...range),
+          ...telemetrySummary(measured, ...range),
           alerts: incidentCounts(chosen, input.startTime),
           assetSignals: {},
         },
         timeline: frame.map((bucket, index) => ({
           timestamp: bucket.timestamp,
-          count: bucket.count * chosen.length,
+          count: bucket.count * measured.length,
           assetSignals: {},
           avgTemperature: mean("temperature", index),
           avgHumidity: null,
@@ -779,7 +806,7 @@ export function createProcedures(state: HallState) {
           zone: machine.zone,
           lifecycleStage: inService(machine) as "operational" | "maintenance",
           isDemo: true,
-          ...telemetrySummary([machine], ...range),
+          ...telemetrySummary(measured.length ? [machine] : [], ...range),
           alerts: incidentCounts([machine], input.startTime),
           assetSignals: [],
         })),
@@ -1069,8 +1096,15 @@ export function createProcedures(state: HallState) {
       state.startDowntime(input.id);
       return state.incident(input.id);
     },
-    "alerts.resolve": (input) => {
-      state.resolve(input.id);
+    "alerts.resolve": (input, now) => {
+      const { value, occurrences, lastObservedAt, latestEvidenceSnapshot } =
+        incidentOrThrow(input.id, now);
+      state.resolve(input.id, {
+        value,
+        occurrences,
+        lastObservedAt,
+        latestEvidenceSnapshot,
+      });
       return state.incident(input.id);
     },
     "alerts.addNote": (input) => ({
@@ -1114,4 +1148,6 @@ export const liveProcedures = new Set([
   "analytics.getLatestAssetTelemetry",
   "alerts.list",
   "alerts.getById",
+  "notifications.summary",
+  "notifications.page",
 ]);
