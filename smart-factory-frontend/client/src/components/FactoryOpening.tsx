@@ -1,9 +1,10 @@
 import { OnesaLockup } from "@/components/OnesaLockup";
 import { demoHref } from "@/lib/visitor-demo";
 
-/** The artwork is an original Onesa render, never a photograph of a customer plant. */
+/** The picture was generated for Onesa. It is the picture onesa.eu shows for
+ * Onesa Factory; it looks like a photograph but shows no real plant. */
 export const openingAlt =
-  "Illustration: orange robot arms working along two glowing conveyor lines in a large factory hall.";
+  "Illustration: a sensor mounted on a steel pipe in an industrial plant.";
 
 /** Full-bleed artwork for the first view: portrait on phones, landscape above 48rem. */
 export function OpeningArt() {
@@ -11,17 +12,17 @@ export function OpeningArt() {
     <picture className="opening-art">
       <source
         media="(max-width: 47.99rem)"
-        srcSet="/images/opening/factory-portrait.webp"
-        width={1080}
-        height={1350}
+        srcSet="/images/opening/factory-portrait-819.webp"
+        width={819}
+        height={1024}
       />
       <img
-        src="/images/opening/factory-1440.webp"
-        srcSet="/images/opening/factory-1440.webp 1440w, /images/opening/factory-2200.webp 2200w"
+        src="/images/opening/factory-1536.webp"
+        srcSet="/images/opening/factory-1024.webp 1024w, /images/opening/factory-1536.webp 1536w"
         sizes="100vw"
         alt={openingAlt}
-        width={2200}
-        height={1376}
+        width={1536}
+        height={1024}
         fetchPriority="high"
         decoding="async"
       />
