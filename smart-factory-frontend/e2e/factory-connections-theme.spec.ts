@@ -249,7 +249,7 @@ test("login keeps its artwork and dark form under light, dark and system prefere
   await expect(login).toHaveCSS("background-color", "rgb(12, 19, 34)");
   const artwork = login.locator("img.entry-art");
   await expect(artwork).toBeVisible();
-  await expect(artwork).toHaveAttribute("src", "/images/opening/factory-portrait.webp");
+  await expect(artwork).toHaveAttribute("src", "/images/opening/factory-portrait-819.webp");
   await expect.poll(() => artwork.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const baseline = await colours();
   for (const preference of ["dark", "light", "system"]) {

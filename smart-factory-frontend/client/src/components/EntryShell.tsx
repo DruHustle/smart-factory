@@ -20,10 +20,10 @@ export function EntryShell({
       <div className="entry-visual">
         <img
           className="entry-art"
-          src="/images/opening/factory-portrait.webp"
+          src="/images/opening/factory-portrait-819.webp"
           alt=""
-          width={1080}
-          height={1350}
+          width={819}
+          height={1024}
           decoding="async"
           fetchPriority="high"
         />
