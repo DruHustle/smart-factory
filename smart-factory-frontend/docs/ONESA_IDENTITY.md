@@ -40,8 +40,11 @@ linking returns a retry screen retaining the safe destination.
 When Identity refuses a sign-in, the callback receives `error=access_denied` with
 a description. Factory compares it with two exact sentences and returns to the
 sign-in screen with a fixed code: `onesa=verify` when the person has not confirmed
-the email address yet, and `onesa=denied` when the account has no access. Any other
-error or text, including a cancelled sign-in, gives `onesa=unavailable`. Factory
+the email address yet, and `onesa=denied` when Onesa refuses the account. Onesa
+gives that second answer when the account has no access, when somebody with an
+unconfirmed email tries again more than five minutes after the password, and when
+it cannot decide. Any other error or text, including a cancelled sign-in, gives
+`onesa=unavailable`. Factory
 never shows or logs the provider's text or places it in an address. The sign-in
 screen shows its general retry message for a code it does not know.
 

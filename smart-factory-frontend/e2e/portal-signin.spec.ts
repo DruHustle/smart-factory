@@ -64,7 +64,7 @@ test("a sign-in that Onesa refused explains what to do next, also for an unknown
   await fixture(page);
   for(const [reason,explanation] of [
     ["verify","Confirm your email address first. Open the link in our email, then sign in again."],
-    ["denied","Factory could not verify access for this account. Contact your Factory administrator if you need access."],
+    ["denied","Onesa did not open Factory for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your Factory administrator."],
     ["unavailable","Sign-in did not complete. Try again."],
     ["a-later-reason","Sign-in did not complete. Try again."],
   ]){

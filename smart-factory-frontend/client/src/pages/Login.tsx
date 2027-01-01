@@ -191,7 +191,7 @@ export default function Login() {
               : onesaResult === "verify"
                 ? "Confirm your email address first. Open the link in our email, then sign in again."
                 : onesaResult === "denied"
-                  ? "Factory could not verify access for this account. Contact your Factory administrator if you need access."
+                  ? "Onesa did not open Factory for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your Factory administrator."
                   : "Sign-in did not complete. Try again."}
         </p>
       )}
