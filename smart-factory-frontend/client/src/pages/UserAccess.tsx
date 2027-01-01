@@ -303,6 +303,9 @@ export default function UserAccess({
               <p className="text-sm text-muted-foreground">
                 These people signed in with their Onesa account. Verify each
                 person’s identity and factory affiliation before you approve.
+                Anyone with an Onesa account can appear here, and approving
+                gives them access to this factory’s live equipment and readings,
+                so approve only people you know.
               </p>
               <ul className="divide-y rounded-lg border">
                 {waiting.map((person) => {

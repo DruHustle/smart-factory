@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { safeSessionStorage } from "@/lib/storage";
+import { demoHref } from "@/lib/visitor-demo";
 import { EntryShell } from "@/components/EntryShell";
 
 /** Read by the sign-in screen after "Check again" ends an approved session. */
@@ -111,6 +112,15 @@ export function PendingAccess({
         >
           Sign out
         </Button>
+      </div>
+      <div>
+        <p className="text-muted-foreground">
+          Not part of a factory yet? You can try the demo with sample data.
+        </p>
+        {/* A full page load: the demo is its own document without an account. */}
+        <nav aria-label="Demo" className="entry-links">
+          <a href={demoHref()}>Explore the demo</a>
+        </nav>
       </div>
     </EntryShell>
   );

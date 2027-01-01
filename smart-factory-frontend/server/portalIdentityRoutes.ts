@@ -34,6 +34,12 @@ const cookieOptions = {
   path: "/",
 };
 class FactoryMfaRequired extends Error {}
+// The two refusals Onesa Identity sends with access_denied, compared exactly.
+// Only the fixed code on the right reaches the address; the text never does.
+const identityRefusals = new Map([
+  ["Onesa email verification is required.", "verify"],
+  ["Onesa access is unavailable for this application.", "denied"],
+]);
 type FactoryTransaction=Parameters<Parameters<Awaited<ReturnType<typeof portalDatabase>>['transaction']>[0]>[0];
 async function createProductAccount(tx:FactoryTransaction,bindingIssuer:string,claim:{sub:string;name:string;email:string}){
   const [created] = await tx
@@ -276,6 +282,8 @@ export function installPortalIdentity(app: Express) {
         state: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
         code: z.string().min(1).max(4096).optional(),
         error: z.string().max(256).optional(),
+        // An overlong or repeated text counts as an unknown one.
+        error_description: z.string().max(256).optional().catch(undefined),
         iss: z.literal(config.issuer).optional(),
       })
       .safeParse(req.query);
@@ -291,6 +299,11 @@ export function installPortalIdentity(app: Express) {
       if (!txn) return retry("restart");
       returnTo = safeReturnPath(txn.return_to);
       res.clearCookie(cookieName, cookieOptions);
+      if (query.data.error === "access_denied")
+        return retry(
+          identityRefusals.get(query.data.error_description ?? "") ??
+            "unavailable",
+        );
       if (!query.data.code || query.data.error) return retry("unavailable");
       const exchange = z
         .object({

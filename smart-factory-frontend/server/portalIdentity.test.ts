@@ -344,6 +344,61 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
         await expect(authenticate(signedIn.cookie)).rejects.toThrow();
       },
     );
+    it("turns each refusal into a fixed reason and never repeats the provider's text", async () => {
+      await (await portalDatabase()).execute(sql`DELETE FROM login_rate_limits`); // Isolate this synthetic IP from earlier test cases.
+      const unconfirmed = "Onesa email verification is required.";
+      const noAccess = "Onesa access is unavailable for this application.";
+      const refuse = async (...result: [string, string][]) => {
+        const start = await request("/api/auth/onesa/start", "", {
+          returnTo: "#/monitoring?asset=17",
+        });
+        const state = new URL((await start.json()).url).searchParams.get(
+          "state",
+        )!;
+        const browser = start.headers.getSetCookie()[0].split(";")[0];
+        const path =
+          "/api/auth/onesa/callback?" +
+          new URLSearchParams([...result, ["state", state]]);
+        const response = await request(path, browser);
+        expect(response.status).toBe(303);
+        expect(
+          response.headers
+            .getSetCookie()
+            .some((value) => value.startsWith(COOKIE_NAME + "=")),
+        ).toBe(false);
+        expect(
+          (await request(path, browser)).headers.get("location"),
+        ).toContain("onesa=restart");
+        return response.headers.get("location");
+      };
+      const login = (reason: string) =>
+        origin +
+        "/#/login?onesa=" +
+        reason +
+        "&returnTo=" +
+        encodeURIComponent("#/monitoring?asset=17");
+      const denied: [string, string] = ["error", "access_denied"];
+      expect(await refuse(denied, ["error_description", unconfirmed])).toBe(
+        login("verify"),
+      );
+      expect(await refuse(denied, ["error_description", noAccess])).toBe(
+        login("denied"),
+      );
+      for (const other of [
+        [denied], // The person cancelled, or the provider gave no text.
+        [denied, ["error_description", "User did not authorize the request"]],
+        [denied, ["error_description", unconfirmed + " "]],
+        [denied, ["error_description", noAccess.padEnd(5000, "x")]],
+        [
+          denied,
+          ["error_description", unconfirmed],
+          ["error_description", noAccess],
+        ],
+        [denied, ["error_description", "constructor"]],
+        [["error", "server_error"], ["error_description", unconfirmed]],
+      ] as [string, string][][])
+        expect(await refuse(...other)).toBe(login("unavailable"));
+    });
     it("reuses verified Factory ownership, checks signed resource and nonce, and reads locally during a managed Identity outage", async () => {
       await (await portalDatabase()).execute(sql`DELETE FROM login_rate_limits`); // Isolate this synthetic IP from earlier test cases.
       const managedIssuer = "https://auth.onesa.test/";
