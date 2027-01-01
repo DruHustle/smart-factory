@@ -31,3 +31,9 @@ test("people who are not signed in can look around first, after the other ways i
     first.indexOf("Create account") < first.indexOf("Look around first"),
   );
 });
+
+test("the headline keeps its place on the picture, and the demo button is a full touch target", () => {
+  const opening = readFileSync("src/Opening.tsx", "utf8");
+  assert.match(opening, /marginTop: wide \? 24 : artHeight \* 0\.45 /);
+  assert.match(opening, /quiet: \{\s+minHeight: 44,/);
+});
