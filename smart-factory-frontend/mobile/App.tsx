@@ -37,7 +37,12 @@ import {
 } from "./src/api";
 
 import BrandLockup from "./src/BrandLockup";
-import Opening, { OpeningButton, OpeningLink } from "./src/Opening";
+import { openDemo } from "./src/demo";
+import Opening, {
+  OpeningAside,
+  OpeningButton,
+  OpeningLink,
+} from "./src/Opening";
 import { OperatorRecords } from "./src/OperatorRecords";
 import { openingTheme, usePalette } from "./src/theme";
 import {
@@ -284,7 +289,7 @@ export default function App() {
               ? "Sign in to open the selected record."
               : "Follow-up actions and equipment readings, right in your hand."
           }
-          note="A Factory administrator approves your access before any equipment is shown."
+          note="For your own site, a Factory administrator approves your access before any equipment is shown."
           links={
             <>
               <OpeningLink
@@ -334,6 +339,14 @@ export default function App() {
           >
             Create account
           </OpeningButton>
+          <OpeningAside
+            theme={openingTheme}
+            title="Look around first"
+            hint="Demo with sample data. No account needed."
+            onPress={() =>
+              void openDemo((url) => Linking.openURL(url), Alert.alert)
+            }
+          />
         </Opening>
       </SafeAreaProvider>
     );

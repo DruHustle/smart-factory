@@ -21,7 +21,7 @@ test("the opening keeps every way in and says who approves access", () => {
     "Recover account",
     "Delete account",
     "Privacy",
-    "A Factory administrator approves your access before any equipment is shown.",
+    "For your own site, a Factory administrator approves your access before any equipment is shown.",
   ])
     assert.ok(app.includes(text), text);
   assert.ok(app.indexOf('"Sign in"') < app.indexOf("Create account\n"));

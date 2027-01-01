@@ -102,6 +102,33 @@ export function OpeningLink({
   );
 }
 
+// A quiet way in under the main buttons: what it does, and one line on what to expect.
+export function OpeningAside({
+  title,
+  hint,
+  onPress,
+  theme,
+}: Pick<PressableProps, "onPress" | "theme"> & {
+  title: string;
+  hint: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={({ pressed }) => [styles.aside, pressed && { opacity: 0.6 }]}
+    >
+      <Text
+        maxFontSizeMultiplier={1.6}
+        style={[styles.buttonText, { color: theme.text }]}
+      >
+        {title}
+      </Text>
+      <Text style={[styles.asideHint, { color: theme.soft }]}>{hint}</Text>
+    </Pressable>
+  );
+}
+
 export default function Opening({
   art,
   theme,
@@ -191,7 +218,7 @@ export default function Opening({
       >
         <View style={styles.lockup}>{lockup}</View>
         <View
-          style={[styles.copy, { marginTop: wide ? 24 : artHeight * 0.45 }]}
+          style={[styles.copy, { marginTop: wide ? 24 : artHeight * 0.34 }]}
         >
           {/* Keeps the words readable over the artwork when a notice or large text moves them up. */}
           {!wide && (
@@ -261,6 +288,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: { fontSize: 17, fontWeight: "700", textAlign: "center" },
+  aside: {
+    minHeight: 54,
+    paddingVertical: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  asideHint: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+  },
   note: { marginTop: 16, fontSize: 14, lineHeight: 20 },
   links: {
     marginTop: 10,
