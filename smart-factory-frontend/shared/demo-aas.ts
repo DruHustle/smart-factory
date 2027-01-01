@@ -295,7 +295,7 @@ const seeds: Record<string, ProfileSeed> = {
     ],
     [
       "Inspect recorded cable routing and joint condition.",
-      "Review simulated cycle counts against the service interval in the example data sheet.",
+      "Review simulated cycle counts against the illustrative service interval.",
       "Plan qualified servicing with verified isolation; simulation is not a safety function.",
     ],
   ],
@@ -914,14 +914,14 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       property(
         "ServiceIntervalHours",
         2000,
-        "Service interval in the example data sheet",
+        "Illustrative service interval",
         "xs:integer",
         "h",
       ),
       property(
         "ServiceIntervalMonths",
         6,
-        "Service interval in the example data sheet, in months",
+        "Illustrative service interval in months",
         "xs:integer",
         "mo",
       ),
