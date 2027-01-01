@@ -188,9 +188,11 @@ export default function Login() {
             ? "This email already has a Factory account. Enter its email and password below, then link it to your shared account."
             : onesaResult === "mfa"
               ? "Your Factory administrator role requires a recent second factor. Sign in to continue."
-              : onesaResult === "denied"
-                ? "Factory could not verify access for this account. Contact your Factory administrator if you need access."
-                : "Sign-in did not complete. Try again."}
+              : onesaResult === "verify"
+                ? "Confirm your email address first. Open the link in our email, then sign in again."
+                : onesaResult === "denied"
+                  ? "Onesa did not open Factory for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your Factory administrator."
+                  : "Sign-in did not complete. Try again."}
         </p>
       )}
       {hostedWorkspace && error && (

@@ -37,6 +37,17 @@ exchanges the code server-side, introspects the grant, and restores the validate
 local destination. No bearer grant is returned to JavaScript or a URL. Failed
 linking returns a retry screen retaining the safe destination.
 
+When Identity refuses a sign-in, the callback receives `error=access_denied` with
+a description. Factory compares it with two exact sentences and returns to the
+sign-in screen with a fixed code: `onesa=verify` when the person has not confirmed
+the email address yet, and `onesa=denied` when Onesa refuses the account. Onesa
+gives that second answer when the account has no access, when somebody with an
+unconfirmed email tries again more than five minutes after the password, and when
+it cannot decide. Any other error or text, including a cancelled sign-in, gives
+`onesa=unavailable`. Factory
+never shows or logs the provider's text or places it in an address. The sign-in
+screen shows its general retry message for a code it does not know.
+
 Identity is keyed by the stable `(issuer, subject)` pair. A matching email alone
 never links a local account. An existing active local account requires password
 proof, matching verified Portal email, and an unchanged local account version.
@@ -47,6 +58,9 @@ allows an administrator to approve the viewer or set an appropriate local role.
 Approval changes the account version, so the person must sign in again. The
 current Factory deployment uses global roles; this is not a multi-tenant
 organization membership implementation.
+Anyone with an Onesa account and a confirmed email address can reach this waiting
+state, so administrators approve only people they know. The waiting screen links to
+the open demo at `/demo`, a separate document that reads no account or factory data.
 
 Every authenticated shared-account request introspects the encrypted server-side
 grant. The client, issuer, stable subject, verified email, Factory application and

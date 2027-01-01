@@ -416,6 +416,9 @@ test("hosted administrator sees an Onesa sign-up waiting and approves only the c
   const waiting = page.getByRole("region", { name: /Waiting for access/ });
   await expect(waiting).toContainText("Synthetic Technician");
   await expect(waiting).toContainText("technician@example.test");
+  await expect(waiting).toContainText(
+    "Anyone with an Onesa account can appear here, and approving gives them access to this factory’s live equipment and readings, so approve only people you know.",
+  );
   await page.getByText("How account approval works", { exact: true }).click();
   await expect(
     page.getByText(/sign up with their Onesa account, then sign in once/),

@@ -51,6 +51,13 @@ describe("pending Factory access", () => {
     expect(page).not.toContain("administrator rights");
   });
 
+  it("offers the open demo to a person who belongs to no factory yet", () => {
+    expect(text(render())).toContain(
+      "Not part of a factory yet? You can try the demo with sample data.",
+    );
+    expect(render()).toMatch(/<a href="\/demo">\s*Explore the demo/);
+  });
+
   it("tells an Onesa administrator that this factory still needs to approve them", () => {
     expect(text(render("admin"))).toContain(
       "Your Onesa account has administrator rights. This factory still needs an existing Factory administrator to approve you.",

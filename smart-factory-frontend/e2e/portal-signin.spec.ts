@@ -40,6 +40,41 @@ test("a pending Portal account displays approval status, requests no factory rec
   expect(calls).toContain("auth.logout");
 });
 
+test("a waiting person can look around the demo, which reads no account or factory data, and come back",async({page})=>{
+  test.setTimeout(120_000); // The first visit compiles the whole demo.
+  await fixture(page,true);
+  const requests:string[]=[];
+  page.on("request",request=>{
+    if(new URL(page.url()).pathname==="/demo"&&/^\/(api|trpc|health)(\/|$)/.test(new URL(request.url()).pathname))requests.push(request.url());
+  });
+  await page.setViewportSize({width:320,height:844});
+  await page.goto("/#/");
+  const waiting=page.getByRole("heading",{name:"Your access is waiting for approval"});
+  await expect(waiting).toBeVisible();
+  await page.getByRole("link",{name:"Explore the demo",exact:true}).click();
+  await expect(page).toHaveURL("/demo");
+  await expect(page.getByText("Demo with sample data")).toBeVisible({timeout:60_000});
+  await expect(page.getByRole("heading",{name:"Overview",exact:true})).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.getByRole("link",{name:"Sign in",exact:true}).click();
+  await expect(waiting).toBeVisible();
+});
+
+test("a sign-in that Onesa refused explains what to do next, also for an unknown reason",async({page})=>{
+  await fixture(page);
+  for(const [reason,explanation] of [
+    ["verify","Confirm your email address first. Open the link in our email, then sign in again."],
+    ["denied","Onesa did not open Factory for this account. If you have just signed up, confirm your email address first. Otherwise, try again in a few minutes or ask your Factory administrator."],
+    ["unavailable","Sign-in did not complete. Try again."],
+    ["a-later-reason","Sign-in did not complete. Try again."],
+  ]){
+    await page.goto("about:blank");
+    await page.goto("/#/login?onesa="+reason+"&returnTo="+encodeURIComponent("#/monitoring"));
+    await expect(page.getByText(explanation,{exact:true})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Sign in with Onesa",exact:true})).toBeEnabled();
+  }
+});
+
 test("hosted Factory delegates registration and recovery through the configured account route", async ({ page, baseURL }) => {
   await fixture(page);
   await page.route("**/api/auth/onesa/config", route => route.fulfill({ status: 503, json: {} }));
