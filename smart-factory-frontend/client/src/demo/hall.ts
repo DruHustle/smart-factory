@@ -51,11 +51,8 @@ export const machines: Machine[] = [
     normal: { temperature: 47, vibration: 1.8, power: 5200, rpm: 62 },
     inServiceDays: 812,
     service: [
-      {
-        daysAgo: 38,
-        note: "Quarterly service: shaft seal and oil level checked",
-      },
-      { daysAgo: 131, note: "Quarterly service: agitator bearing greased" },
+      { daysAgo: 38, note: "Shaft seal and oil level checked" },
+      { daysAgo: 131, note: "Agitator bearing greased" },
     ],
   },
   {
@@ -72,8 +69,8 @@ export const machines: Machine[] = [
     inServiceDays: 798,
     stopped: { minutesAgo: 26, reason: "cleaning" },
     service: [
-      { daysAgo: 88, note: "Quarterly service: shaft seal shows early wear" },
-      { daysAgo: 180, note: "Quarterly service: oil changed" },
+      { daysAgo: 88, note: "Shaft seal shows early wear" },
+      { daysAgo: 180, note: "Oil changed" },
     ],
   },
   {
@@ -179,7 +176,7 @@ export const machines: Machine[] = [
         daysAgo: 16,
         note: "Drive bearing inspected after a vibration warning",
       },
-      { daysAgo: 92, note: "Quarterly service: belt and rollers checked" },
+      { daysAgo: 92, note: "Belt and rollers checked" },
     ],
   },
 ];

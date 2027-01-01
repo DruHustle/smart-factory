@@ -992,7 +992,7 @@ export function createProcedures(state: HallState) {
             "operational",
             "maintenance",
             stopped,
-            "Quarterly gripper service started",
+            "Gripper service started",
           ),
         );
       return events.reverse();

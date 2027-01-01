@@ -276,6 +276,27 @@ describe("open demo hall", () => {
     ).toEqual(["Condition sensor R-07"]);
   });
 
+  it("promises no service that plans or repeats itself", () => {
+    const { queries } = hall();
+    const incidents = queries["alerts.list"]({}, now);
+    const shown = JSON.stringify([
+      incidents,
+      incidents.map(({ id }) => queries["alerts.history"]({ id })),
+      queries["notifications.page"]({}, now),
+      machines.map(({ id }) => [
+        queries["assets.getLifecycle"]({ id }),
+        queries["assets.getShell"]({ id }),
+      ]),
+    ]);
+    // The service of R-07 is there as a person's note, a follow-up action and a stop.
+    expect(shown).toContain("Seen on my round.");
+    expect(shown).toContain("Gripper service started");
+    expect(shown).toContain("Example note; nothing is scheduled");
+    expect(shown).not.toMatch(
+      /quarterly|(service|inspection) (is )?due|planned (service|activity)|calendar service/i,
+    );
+  });
+
   it("charts a group from all its machines", () => {
     const { queries } = hall();
     const range = { startTime: now - 3600000, endTime: now };

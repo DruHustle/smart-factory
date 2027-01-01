@@ -295,7 +295,7 @@ const seeds: Record<string, ProfileSeed> = {
     ],
     [
       "Inspect recorded cable routing and joint condition.",
-      "Review simulated cycle counts and the programmed service interval.",
+      "Review simulated cycle counts against the service interval in the example data sheet.",
       "Plan qualified servicing with verified isolation; simulation is not a safety function.",
     ],
   ],
@@ -914,26 +914,26 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       property(
         "ServiceIntervalHours",
         2000,
-        "Illustrative service interval",
+        "Service interval in the example data sheet",
         "xs:integer",
         "h",
       ),
       property(
         "ServiceIntervalMonths",
         6,
-        "Illustrative calendar service interval",
+        "Service interval in the example data sheet, in months",
         "xs:integer",
         "mo",
       ),
       collection(
         "PlannedTasks",
-        "Planned service tasks",
+        "Service tasks in the example guide",
         profile.maintenanceTasks.map((task, i) =>
           collection(`Task${i + 1}`, `Task ${i + 1}`, [
             property("Instruction", task, "Task description"),
             property(
               "TaskStatus",
-              "Illustrative planned activity",
+              "Example note; nothing is scheduled",
               "Task status",
             ),
           ]),
@@ -967,7 +967,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
       property(
         "NextPlannedService",
         "2027-03-15",
-        "Next calendar service in the scenario",
+        "Next service date noted by the service team (example)",
         "xs:date",
       ),
       referenceElement(
