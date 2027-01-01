@@ -1770,7 +1770,7 @@ export async function initializeDemoScenario(
           fromStage: "operational",
           toStage: "maintenance",
           changedBy: 0,
-          note: "Scheduled inspection in progress",
+          note: "Inspection in progress",
         },
       ]);
       await tx.insert(alerts).values([

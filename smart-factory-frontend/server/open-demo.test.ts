@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +17,12 @@ import {
   visitorDemo,
 } from "../client/src/lib/visitor-demo";
 import { machinesNow } from "../shared/machine-state";
+import { demoOperations } from "./operations/demo";
 import type { AppRouter } from "./routers";
+
+// Factory keeps what people write down; it plans and repeats no service by itself.
+const promisedService =
+  /quarterly|(service|inspection) (is )?due|(next|calendar|planned|scheduled) ?(service|inspection|tasks|activity)/i;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -292,9 +298,15 @@ describe("open demo hall", () => {
     expect(shown).toContain("Seen on my round.");
     expect(shown).toContain("Gripper service started");
     expect(shown).toContain("Example note; nothing is scheduled");
-    expect(shown).not.toMatch(
-      /quarterly|(service|inspection) (is )?due|planned (service|activity)|calendar service/i,
-    );
+    // The technical names are shown too, and they have no spaces.
+    expect(shown).toContain("ExampleServiceTasks");
+    expect(shown).not.toMatch(promisedService);
+  });
+
+  it("promises none in the sample records of a signed-in workspace either", () => {
+    expect(readFileSync("server/db.ts", "utf8")).not.toMatch(promisedService);
+    const [stop] = demoOperations("maintenance", null).records[0].downtime;
+    expect(stop).toMatchObject({ reason: "Inspection", planned: true });
   });
 
   it("charts a group from all its machines", () => {

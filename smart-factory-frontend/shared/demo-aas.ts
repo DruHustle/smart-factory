@@ -926,7 +926,7 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
         "mo",
       ),
       collection(
-        "PlannedTasks",
+        "ExampleServiceTasks",
         "Service tasks in the example guide",
         profile.maintenanceTasks.map((task, i) =>
           collection(`Task${i + 1}`, `Task ${i + 1}`, [
@@ -964,12 +964,6 @@ export function buildDemoAasDocuments(input: DemoAasInput) {
           reference("BillOfMaterials", ["Entity", "Component1"]),
         ),
       ]),
-      property(
-        "NextPlannedService",
-        "2027-03-15",
-        "Next service date noted by the service team (example)",
-        "xs:date",
-      ),
       referenceElement(
         "MaintenanceGuideReference",
         "Embedded maintenance guide",

@@ -52,7 +52,7 @@ export function demoOperations(
             {
               startTime: eventAt,
               endTime,
-              reason: "Scheduled inspection",
+              reason: "Inspection",
               planned: true,
             },
           ]
