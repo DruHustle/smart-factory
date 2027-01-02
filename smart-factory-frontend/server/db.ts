@@ -1538,7 +1538,7 @@ export async function initializeDemoScenario(
           severity: "info",
           errorCode: "SF-MAINT-001",
           message:
-            "Windformer pitch-system inspection due (simulated demo event)",
+            "Inspection note: check the Windformer pitch system (simulated demo event)",
           status: "active",
         });
         return true;
@@ -1770,7 +1770,7 @@ export async function initializeDemoScenario(
           fromStage: "operational",
           toStage: "maintenance",
           changedBy: 0,
-          note: "Scheduled inspection in progress",
+          note: "Inspection in progress",
         },
       ]);
       await tx.insert(alerts).values([
@@ -1779,7 +1779,8 @@ export async function initializeDemoScenario(
           type: "maintenance_required",
           severity: "warning",
           errorCode: "SF-MAINT-001",
-          message: "Compressor service is due soon",
+          message:
+            "Inspection note: the compressor needs a service (simulated demo event)",
           status: "active",
         },
         {

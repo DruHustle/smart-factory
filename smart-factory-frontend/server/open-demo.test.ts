@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +17,12 @@ import {
   visitorDemo,
 } from "../client/src/lib/visitor-demo";
 import { machinesNow } from "../shared/machine-state";
+import { demoOperations } from "./operations/demo";
 import type { AppRouter } from "./routers";
+
+// Factory keeps what people write down; it plans and repeats no service by itself.
+const promisedService =
+  /quarterly|(service|inspection) (is )?due|(next|calendar|planned|scheduled) ?(service|inspection|tasks|activity)/i;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -274,6 +280,33 @@ describe("open demo hall", () => {
         ({ name }) => name,
       ),
     ).toEqual(["Condition sensor R-07"]);
+  });
+
+  it("promises no service that plans or repeats itself", () => {
+    const { queries } = hall();
+    const incidents = queries["alerts.list"]({}, now);
+    const shown = JSON.stringify([
+      incidents,
+      incidents.map(({ id }) => queries["alerts.history"]({ id })),
+      queries["notifications.page"]({}, now),
+      machines.map(({ id }) => [
+        queries["assets.getLifecycle"]({ id }),
+        queries["assets.getShell"]({ id }),
+      ]),
+    ]);
+    // The service of R-07 is there as a person's note, a follow-up action and a stop.
+    expect(shown).toContain("Seen on my round.");
+    expect(shown).toContain("Gripper service started");
+    expect(shown).toContain("Example note; nothing is scheduled");
+    // The technical names are shown too, and they have no spaces.
+    expect(shown).toContain("ExampleServiceTasks");
+    expect(shown).not.toMatch(promisedService);
+  });
+
+  it("promises none in the sample records of a signed-in workspace either", () => {
+    expect(readFileSync("server/db.ts", "utf8")).not.toMatch(promisedService);
+    const [stop] = demoOperations("maintenance", null).records[0].downtime;
+    expect(stop).toMatchObject({ reason: "Inspection", planned: true });
   });
 
   it("charts a group from all its machines", () => {

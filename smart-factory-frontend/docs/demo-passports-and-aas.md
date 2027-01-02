@@ -35,7 +35,7 @@ an explicitly generic demonstration profile.
 | Nameplate              | Stable asset and serial identifiers, supplied manufacturer/model labels, manufacture date, zone and clearly fictional demo contact  |
 | TechnicalData          | Family-specific ratings, dimensions, mass, supply and operating characteristics with defined engineering units                      |
 | HandoverDocumentation  | Three complete embedded text documents: datasheet, maintenance guide and disassembly/materials guide                                |
-| Maintenance            | Example inspection tasks, service intervals, recorded history and replacement information                                           |
+| Maintenance            | Example inspection tasks, service intervals, recorded history and replacement information; Factory schedules none of them           |
 | MaterialComposition    | Material masses and fractions that add up to the complete illustrative assembly                                                     |
 | Circularity            | Repair/disassembly guidance, service life, recovery assumptions and material streams                                                |
 | SoftwareAndFirmware    | Authored component/version/support information and explicit non-deployable demo status                                              |
